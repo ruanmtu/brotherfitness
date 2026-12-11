@@ -1,0 +1,8 @@
+# Credenciais locais: nunca versionar
+config.local.php
+# Saídas de build
+deploy/
+*.zip
+# Dados locais
+data/
+*.db

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Monta o pacote de envio para o Hostinger:
+#   public_html/  -> páginas públicas (conteúdo de public/)
+#   public_html/app/ -> src/ e config.php, bloqueados pelo navegador
+# Credenciais NÃO entram no pacote: o servidor usa app/config.local.php, criado no gerenciador de arquivos.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+OUT=deploy/public_html
+rm -rf deploy && mkdir -p "$OUT/app/src"
+
+cp -r public/. "$OUT/"
+cp src/*.php "$OUT/app/src/"
+cp config.php "$OUT/app/config.php"
+
+# Caminhos: páginas da raiz usam app/, páginas em pastas usam ../app/
+find "$OUT" -maxdepth 1 -name '*.php' -exec sed -i "s|/../src/|/app/src/|g; s|/../config.php|/app/config.php|g" {} +
+find "$OUT/admin" "$OUT/aluno" -name '*.php' -exec sed -i "s|/../../src/|/../app/src/|g" {} +
+sed -i "s|/../public/assets/img/logo.png|/../../assets/img/logo.png|g" "$OUT/app/src/layout.php"
+
+cat > "$OUT/.htaccess" <<'HT'
+Options -Indexes
+DirectoryIndex index.php
+HT
+cat > "$OUT/app/.htaccess" <<'HT'
+Require all denied
+HT
+
+(cd deploy/public_html && zip -qr ../../brotherfitness-public_html.zip .)
+echo "Pacote pronto: brotherfitness-public_html.zip"
