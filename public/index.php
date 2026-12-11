@@ -17,6 +17,11 @@ page_start('Início', 'site');
       <a class="btn" href="#planos">Conheça os planos</a>
       <a class="btn btn-outline" href="#contato">Fale com a gente</a>
     </div>
+    <div class="stats-inline">
+      <div><b>24h</b><span>Acesso facial</span></div>
+      <div><b>Musculação</b><span>e treino funcional</span></div>
+      <div><b>Área do aluno</b><span>Pagamentos e acessos</span></div>
+    </div>
   </div>
 </section>
 
@@ -27,9 +32,9 @@ page_start('Início', 'site');
       <h2>Mais do que um espaço de treino</h2>
     </div>
     <div class="grid">
-      <div class="card"><h3>Estrutura completa</h3><p>Musculação, área funcional e equipamentos revisados com frequência para o seu treino render mais e com segurança.</p></div>
-      <div class="card"><h3>Acesso 24 horas</h3><p>Entre com o seu rosto a qualquer hora, dentro do horário que o seu plano permite.</p></div>
-      <div class="card"><h3>Acompanhamento</h3><p>Acompanhe sua mensalidade, seus pagamentos e seus acessos direto pela área do aluno.</p></div>
+      <div class="card"><div class="icon">01</div><h3>Estrutura completa</h3><p>Musculação, área funcional e equipamentos revisados com frequência para o seu treino render mais e com segurança.</p></div>
+      <div class="card"><div class="icon">24</div><h3>Acesso 24 horas</h3><p>Entre com o seu rosto a qualquer hora, dentro do horário que o seu plano permite.</p></div>
+      <div class="card"><div class="icon">✓</div><h3>Acompanhamento</h3><p>Acompanhe sua mensalidade, seus pagamentos e seus acessos direto pela área do aluno.</p></div>
     </div>
   </div>
 </section>
