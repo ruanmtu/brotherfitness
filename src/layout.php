@@ -30,12 +30,20 @@ function page_start(string $title, string $area = 'site'): void
     echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width,initial-scale=1">'
         . '<title>' . h($title) . ' · Brother Fitness</title>'
+        . '<meta name="theme-color" content="#0a0c0f">'
+        . '<meta name="description" content="Brother Fitness: musculação, treino funcional e acesso 24h por reconhecimento facial.">'
+        . '<link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg">'
+        . '<link rel="apple-touch-icon" href="/assets/img/icon-192.png">'
+        . '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+        . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600;700;800&display=swap">'
         . '<link rel="stylesheet" href="/assets/css/style.css"></head><body class="area-' . h($area) . '">';
 
     if ($area === 'site') {
-        echo '<header class="topbar"><div class="wrap nav">'
-            . '<a href="/" class="brand-link">' . logo_html() . '</a>'
-            . '<nav><a href="#sobre">Sobre</a><a href="#planos">Planos</a><a href="#horarios">Horários</a><a href="#contato">Contato</a>'
+        echo '<header class="topbar site-top" id="topo"><div class="wrap nav">'
+            . '<a href="/" class="brand-link" aria-label="Brother Fitness, página inicial">' . logo_html() . '</a>'
+            . '<input type="checkbox" id="menu-toggle" class="menu-toggle" aria-hidden="true">'
+            . '<label for="menu-toggle" class="menu-btn" aria-label="Abrir menu"><span></span><span></span><span></span></label>'
+            . '<nav class="site-nav"><a href="/#sobre">A academia</a><a href="/#planos">Planos</a><a href="/#horarios">Horários</a><a href="/#contato">Contato</a>'
             . '<a class="btn btn-sm" href="/login.php">Área do aluno</a></nav></div></header>';
     } else {
         $links = $area === 'admin'
@@ -82,7 +90,8 @@ function site_footer_html(): string
 function page_end(): void
 {
     if (($GLOBALS['bf_area'] ?? 'site') === 'site') {
-        echo '</main>' . site_footer_html() . '</body></html>';
+        echo '</main>' . site_footer_html()
+            . '<script src="/assets/js/site.js" defer></script></body></html>';
         return;
     }
     echo '</main><footer class="footer"><div class="wrap">© ' . date('Y') . ' Brother Fitness · Todos os direitos reservados</div></footer>'
