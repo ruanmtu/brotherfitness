@@ -20,6 +20,30 @@ function asset(string $path): string
     return $path . (is_file($file) ? '?v=' . filemtime($file) : '');
 }
 
+/** Ícones de traço (SVG inline, herdam a cor do texto). */
+function icon(string $name): string
+{
+    $p = [
+        'dumbbell' => '<path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/>',
+        'face'     => '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0"/>',
+        'clock'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        'chart'    => '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+        'pin'      => '<path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+        'phone'    => '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+        'mail'     => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+        'arrow'    => '<path d="M5 12h14M13 6l6 6-6 6"/>',
+        'home'     => '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/>',
+        'building' => '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 7h.01M12 7h.01M15 7h.01M9 11h.01M12 11h.01M15 11h.01M9 15h.01M15 15h.01M11 21v-4h2v4"/>',
+        'tag'      => '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/>',
+        'login'    => '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5M15 12H3"/>',
+        'shield'   => '<path d="M12 3 5 6v6c0 4.5 3 7.7 7 9 4-1.3 7-4.5 7-9V6z"/><path d="M12 9v3.5M12 16h.01"/>',
+        'chat'     => '<path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4.2A8 8 0 1 1 20 11.5z"/>',
+        'up'       => '<path d="M12 19V5M6 11l6-6 6 6"/>',
+        'check'    => '<path d="m5 12 5 5L20 7"/>',
+    ][$name] ?? '';
+    return '<svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $p . '</svg>';
+}
+
 function flash_html(): string
 {
     $f = flash_get();
@@ -72,26 +96,42 @@ function site_footer_html(): string
 {
     $g = config()['gym'];
     $year = date('Y');
-    $wa = trim((string)($g['whatsapp'] ?? ''));
+    $wa = preg_replace('/\D/', '', (string)($g['whatsapp'] ?? ''));
+    $tel = preg_replace('/\D/', '', (string)$g['phone']);
+    $map = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode('Brother Fitness ' . $g['address']);
+    $item = fn(string $href, string $ico, string $label, bool $ext = false): string =>
+        '<li><a href="' . h($href) . '"' . ($ext ? ' target="_blank" rel="noopener"' : '') . '>'
+        . '<span class="fi">' . icon($ico) . '</span><span>' . h($label) . '</span></a></li>';
+
     return '<footer class="site-footer"><div class="wrap">'
         . '<div class="fgrid">'
-        . '<div class="fcol fbrand">' . logo_html('small') . '<p>Musculação, treino funcional e acompanhamento de perto. Venha treinar com a gente.</p></div>'
-        . '<div class="fcol"><h4>Academia</h4><ul>'
-        . '<li><a href="/#sobre">Sobre</a></li><li><a href="/#planos">Planos</a></li>'
-        . '<li><a href="/#horarios">Horários</a></li><li><a href="/#contato">Contato</a></li></ul></div>'
-        . '<div class="fcol"><h4>Contato</h4><ul>'
-        . '<li>' . h($g['address']) . '</li>'
-        . '<li><a href="tel:' . h(preg_replace('/\D/', '', $g['phone'])) . '">' . h($g['phone']) . '</a></li>'
-        . ($wa !== '' ? '<li><a href="https://wa.me/' . h(preg_replace('/\D/', '', $wa)) . '">WhatsApp</a></li>' : '')
-        . '<li><a href="mailto:' . h($g['email']) . '">' . h($g['email']) . '</a></li></ul></div>'
-        . '<div class="fcol"><h4>Acesso</h4><ul>'
-        . '<li><a href="/login.php">Área do aluno</a></li>'
-        . '<li><a href="/login.php">Painel de gestão</a></li>'
-        . '<li>' . h($g['hours']) . '</li></ul></div>'
+        . '<div class="fcol fbrand"><a href="/" class="brand-link">' . logo_html('flogo') . '</a>'
+        . '<p>Musculação, treino funcional e acompanhamento de perto. Acesso 24h por reconhecimento facial.</p></div>'
+        . '<div class="fcol"><h4>Navegação</h4><ul>'
+        . $item('/', 'home', 'Início')
+        . $item('/#sobre', 'building', 'A academia')
+        . $item('/#planos', 'tag', 'Planos')
+        . $item('/#horarios', 'clock', 'Horários')
+        . '</ul></div>'
+        . '<div class="fcol"><h4>Acesso rápido</h4><ul>'
+        . $item('/login.php', 'login', 'Área do aluno')
+        . $item('/login.php', 'shield', 'Painel de gestão')
+        . $item('/#planos', 'check', 'Assinar plano')
+        . ($wa !== '' ? $item('https://wa.me/' . $wa, 'chat', 'WhatsApp', true) : $item('/#contato', 'chat', 'Fale conosco'))
+        . '</ul></div>'
+        . '<div class="fcol"><h4>Fale com a academia</h4><ul>'
+        . $item($map, 'pin', 'Localização', true)
+        . $item('mailto:' . $g['email'], 'mail', 'E-mail')
+        . $item('tel:' . $tel, 'phone', 'Contato')
+        . '<li class="fhours"><span class="fi">' . icon('clock') . '</span><span><small>Funcionamento</small>'
+        . h($g['hours']) . '</span></li>'
+        . '</ul></div>'
         . '</div>'
-        . '<div class="fbottom"><span>© ' . $year . ' Brother Fitness · Todos os direitos reservados</span>'
-        . '<span>Feito com dedicação para quem treina</span></div>'
-        . '</div></footer>';
+        . '<div class="fbottom"><p>© ' . $year . ' Brother Fitness | Todos os direitos reservados.</p>'
+        . '<p>Desenvolvido por <a href="https://instagram.com/ruanmtu_" target="_blank" rel="noopener">Ruan Uchoa</a></p></div>'
+        . '</div>'
+        . '<a href="#topo" class="to-top" aria-label="Voltar ao topo">' . icon('up') . '</a>'
+        . '</footer>';
 }
 
 function page_end(): void

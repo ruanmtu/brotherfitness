@@ -7,23 +7,6 @@ $gym = config()['gym'];
 $wa = preg_replace('/\D/', '', (string)($gym['whatsapp'] ?? ''));
 $contactHref = $wa !== '' ? 'https://wa.me/' . $wa : '#contato';
 
-/** Ícones de traço (SVG inline, herdam a cor do texto). */
-function icon(string $name): string
-{
-    $p = [
-        'dumbbell' => '<path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/>',
-        'face'     => '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0"/>',
-        'clock'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-        'chart'    => '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
-        'pin'      => '<path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
-        'phone'    => '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
-        'mail'     => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
-        'arrow'    => '<path d="M5 12h14M13 6l6 6-6 6"/>',
-        'check'    => '<path d="m5 12 5 5L20 7"/>',
-    ][$name] ?? '';
-    return '<svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $p . '</svg>';
-}
-
 page_start('Início', 'site');
 ?>
 <section class="hero">

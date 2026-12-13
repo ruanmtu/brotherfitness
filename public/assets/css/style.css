@@ -135,21 +135,60 @@ section.block.alt { background: var(--graphite); }
 .info-list li b { color: #fff; min-width: 120px; font-weight: 700; }
 
 /* Rodapé do site */
-.site-footer { background: #07090b; border-top: 1px solid var(--line); padding: 72px 0 0; margin-top: auto; }
-.fgrid { display: grid; gap: 40px; grid-template-columns: 1.4fr 1fr 1fr 1fr; }
-.fcol h4 { color: #fff; font-size: .8rem; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 18px; }
-.fcol p, .fcol li { color: var(--gray); font-size: .92rem; }
-.fcol ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-.fcol a { color: var(--soft); }
-.fcol a:hover { color: var(--blue-hi); }
-.fbrand p { max-width: 320px; margin-top: 16px; }
-.fbottom {
-  margin-top: 56px; padding: 22px 0; border-top: 1px solid var(--line);
-  display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  color: var(--gray); font-size: .85rem;
+.site-footer {
+  position: relative; margin-top: auto; padding: 80px 0 0;
+  background:
+    radial-gradient(700px 360px at 100% 0%, rgba(47,127,209,.16), transparent 65%),
+    linear-gradient(180deg, #0d1219, #07090c);
 }
-@media (max-width: 860px) { .fgrid { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 560px) { .fgrid { grid-template-columns: 1fr; } }
+.site-footer::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px;
+  background: linear-gradient(90deg, var(--blue-dark), var(--blue-hi) 50%, var(--blue-dark));
+}
+.fgrid { display: grid; gap: 40px; grid-template-columns: 1.3fr 1fr 1fr 1.15fr; }
+.fbrand .flogo { height: 96px; width: auto; display: block; }
+.fbrand p { margin-top: 22px; max-width: 400px; color: #d7dee8; font-size: 1.2rem; line-height: 1.55; }
+.fcol h4 {
+  color: #fff; font-size: 1.25rem; font-weight: 800; margin: 0 0 28px; letter-spacing: -.01em;
+  position: relative; padding-bottom: 14px;
+}
+.fcol h4::after { content: ""; position: absolute; left: 0; bottom: 0; width: 32px; height: 3px; border-radius: 3px; background: var(--blue-hi); }
+.fcol ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 15px; }
+.fcol li > a, .fcol li.fhours { display: flex; align-items: center; gap: 16px; color: #e6ecf3; font-size: 1.25rem; line-height: 1.3; }
+.fcol li > a:hover { color: #fff; }
+.fi {
+  width: 50px; height: 50px; flex: none; display: grid; place-items: center; border-radius: 12px;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); color: #fff;
+  transition: background .2s, border-color .2s, transform .2s;
+}
+.fi .ico { width: 22px; height: 22px; }
+.fcol li > a:hover .fi { background: var(--blue); border-color: var(--blue-hi); transform: translateY(-2px); }
+.fhours small {
+  display: block; color: var(--blue-hi); font-size: .78rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px;
+}
+.fhours > span:last-child { font-size: 1.1rem; }
+.fbottom {
+  margin-top: 60px; padding: 30px 0 36px; border-top: 1px solid rgba(255,255,255,.1);
+  text-align: center; color: #c3ccd8; font-size: 1.1rem;
+}
+.fbottom p { margin: 0; color: inherit; }
+.fbottom p + p { margin-top: 10px; }
+.fbottom a { color: #fff; font-weight: 800; }
+.fbottom a:hover { color: var(--blue-hi); }
+.to-top {
+  position: absolute; right: 4%; bottom: 26px; width: 60px; height: 60px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, var(--blue-hi), var(--blue-dark)); box-shadow: 0 12px 28px var(--blue-glow);
+  transition: transform .2s;
+}
+.to-top .ico { width: 24px; height: 24px; }
+.to-top:hover { color: #fff; transform: translateY(-4px); }
+@media (max-width: 1020px) { .fgrid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) {
+  .fgrid { grid-template-columns: 1fr; gap: 36px; }
+  .fbrand p, .fcol li > a, .fcol li.fhours { font-size: 1.1rem; }
+  .fbottom { font-size: 1rem; padding-bottom: 100px; }
+}
 
 /* Formulários */
 form.stack { display: grid; gap: 16px; }
@@ -488,4 +527,3 @@ h3.section-gap { margin-top: 30px; }
 
 .info-card > .btn:last-child { margin-top: auto; }
 .info-card .muted { margin-bottom: 26px; }
-.area-site .site-footer .logo.small { height: 76px; }
