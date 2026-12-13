@@ -28,6 +28,8 @@ function db(): PDO
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
+        require_once __DIR__ . '/migrate.php';
+        migrate($pdo);
     }
     return $pdo;
 }
@@ -133,12 +135,5 @@ function current_user(): ?array
     return $_SESSION['user'] ?? null;
 }
 
-/** Exige um papel específico; caso contrário manda para o login. */
-function require_role(string $role): array
-{
-    $user = current_user();
-    if (!$user || $user['role'] !== $role) {
-        redirect('/login.php');
-    }
-    return $user;
-}
+require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/content.php';

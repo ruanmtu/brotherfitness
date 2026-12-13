@@ -2,10 +2,12 @@
 require __DIR__ . '/../src/bootstrap.php';
 require __DIR__ . '/../src/layout.php';
 
-$plans = db()->query('SELECT name, price_cents, duration_days FROM plans WHERE active = 1 ORDER BY price_cents')->fetchAll();
-$gym = config()['gym'];
-$wa = preg_replace('/\D/', '', (string)($gym['whatsapp'] ?? ''));
+$plans = db()->query('SELECT name, price_cents, duration_days, description, features, featured FROM plans WHERE active = 1 ORDER BY sort_order, price_cents')->fetchAll();
+$c = site_content();
+$gym = $c['gym'];
+$wa = preg_replace('/\D/', '', (string)$gym['whatsapp']);
 $contactHref = $wa !== '' ? 'https://wa.me/' . $wa : '#contato';
+$lines = fn(string $t) => array_values(array_filter(array_map('trim', explode("\n", $t))));
 
 page_start('Início', 'site');
 ?>
@@ -13,92 +15,96 @@ page_start('Início', 'site');
   <div class="hero-bg" aria-hidden="true"></div>
   <div class="wrap hero-grid">
     <div class="hero-copy reveal">
-      <div class="eyebrow">Academia · Musculação · Funcional</div>
-      <h1>Treine onde a disciplina <span class="hl">encontra a força.</span></h1>
-      <p class="lead">Na Brother Fitness você treina com equipamentos de alto nível, espaço amplo de musculação e acompanhamento de perto, e entra com o seu rosto, a qualquer hora do dia.</p>
+      <div class="eyebrow"><?= h($c['hero']['eyebrow']) ?></div>
+      <h1><?= h($c['hero']['title']) ?> <span class="hl"><?= h($c['hero']['title_hl']) ?></span></h1>
+      <p class="lead"><?= h($c['hero']['lead']) ?></p>
       <div class="cta">
-        <a class="btn btn-lg" href="#planos">Ver planos <?= icon('arrow') ?></a>
-        <a class="btn btn-lg btn-outline" href="<?= h($contactHref) ?>">Agende uma visita</a>
+        <a class="btn btn-lg" href="#planos"><?= h($c['hero']['btn1']) ?> <?= icon('arrow') ?></a>
+        <a class="btn btn-lg btn-outline" href="<?= h($contactHref) ?>"><?= h($c['hero']['btn2']) ?></a>
       </div>
       <dl class="hero-stats">
-        <div><dt>24h</dt><dd>Acesso liberado</dd></div>
-        <div><dt>100%</dt><dd>Entrada por reconhecimento facial</dd></div>
-        <div><dt>Online</dt><dd>Mensalidade e acessos na área do aluno</dd></div>
+        <?php for ($i = 1; $i <= 3; $i++): if ($c['hero']["stat{$i}_v"] === '') continue; ?>
+          <div><dt><?= h($c['hero']["stat{$i}_v"]) ?></dt><dd><?= h($c['hero']["stat{$i}_l"]) ?></dd></div>
+        <?php endfor; ?>
       </dl>
     </div>
     <div class="hero-mark reveal" aria-hidden="true">
       <div class="mark-ring"></div>
       <img src="/assets/img/logo.svg" alt="" class="mark-logo" width="656" height="512">
-      <div class="chip chip-a"><?= icon('face') ?><span><b>Acesso facial</b>Sem cartão, sem fila</span></div>
-      <div class="chip chip-b"><?= icon('clock') ?><span><b>Aberto 24h</b>No horário do seu plano</span></div>
+      <?php if ($c['hero']['chip1_t'] !== ''): ?><div class="chip chip-a"><?= icon('face') ?><span><b><?= h($c['hero']['chip1_t']) ?></b><?= h($c['hero']['chip1_s']) ?></span></div><?php endif; ?>
+      <?php if ($c['hero']['chip2_t'] !== ''): ?><div class="chip chip-b"><?= icon('clock') ?><span><b><?= h($c['hero']['chip2_t']) ?></b><?= h($c['hero']['chip2_s']) ?></span></div><?php endif; ?>
     </div>
   </div>
 </section>
 
+<?php $words = array_values(array_filter(array_map('trim', explode(',', $c['ticker']['words'])))); ?>
+<?php if ($c['ticker']['show'] === '1' && $words): ?>
 <div class="ticker" aria-hidden="true">
   <div class="ticker-track">
-    <?php for ($i = 0; $i < 2; $i++): ?>
-      <span>Força</span><span>Disciplina</span><span>Musculação</span><span>Funcional</span><span>Resultado</span><span>Irmandade</span><span>Constância</span><span>Evolução</span>
-    <?php endfor; ?>
+    <?php for ($i = 0; $i < (count($words) < 5 ? 4 : 2); $i++): foreach ($words as $w): ?><span><?= h($w) ?></span><?php endforeach; endfor; ?>
   </div>
 </div>
+<?php endif; ?>
 
 <section class="block" id="sobre">
   <div class="wrap">
     <div class="section-head reveal">
-      <div class="kicker">A academia</div>
-      <h2>Mais do que um lugar para treinar</h2>
-      <p>Estrutura pensada para quem leva o treino a sério, do primeiro dia até o próximo recorde.</p>
+      <div class="kicker"><?= h($c['about']['kicker']) ?></div>
+      <h2><?= h($c['about']['title']) ?></h2>
+      <p><?= h($c['about']['text']) ?></p>
     </div>
     <div class="features">
-      <article class="feature reveal"><div class="f-ico"><?= icon('dumbbell') ?></div><h3>Estrutura completa</h3><p>Musculação e área funcional com equipamentos revisados com frequência, para o treino render mais e com segurança.</p></article>
-      <article class="feature reveal"><div class="f-ico"><?= icon('face') ?></div><h3>Entrada pelo rosto</h3><p>Catraca com reconhecimento facial: chegou, olhou, entrou. Sem cartão para esquecer em casa.</p></article>
-      <article class="feature reveal"><div class="f-ico"><?= icon('clock') ?></div><h3>Treine no seu horário</h3><p>Acesso 24 horas, dentro do horário que o seu plano permite. A academia se encaixa na sua rotina.</p></article>
-      <article class="feature reveal"><div class="f-ico"><?= icon('chart') ?></div><h3>Tudo na palma da mão</h3><p>Acompanhe mensalidade, pagamentos e histórico de acessos direto pela área do aluno.</p></article>
+      <?php foreach (['dumbbell', 'face', 'clock', 'chart'] as $i => $ico): $n = $i + 1; if ($c['about']["f{$n}_t"] === '') continue; ?>
+        <article class="feature reveal"><div class="f-ico"><?= icon($ico) ?></div><h3><?= h($c['about']["f{$n}_t"]) ?></h3><p><?= h($c['about']["f{$n}_p"]) ?></p></article>
+      <?php endforeach; ?>
     </div>
   </div>
 </section>
 
+<?php if ($c['steps']['show'] === '1'): ?>
 <section class="block steps-block">
   <div class="wrap split">
     <div class="section-head reveal">
-      <div class="kicker">Como começar</div>
-      <h2>Do primeiro contato ao primeiro treino em três passos</h2>
-      <p>Sem burocracia. Você escolhe o plano, faz o cadastro na recepção e já sai treinando.</p>
-      <a class="btn" href="<?= h($contactHref) ?>">Quero começar <?= icon('arrow') ?></a>
+      <div class="kicker"><?= h($c['steps']['kicker']) ?></div>
+      <h2><?= h($c['steps']['title']) ?></h2>
+      <p><?= h($c['steps']['text']) ?></p>
+      <a class="btn" href="<?= h($contactHref) ?>"><?= h($c['steps']['btn']) ?> <?= icon('arrow') ?></a>
     </div>
     <ol class="steps">
-      <li class="reveal"><span class="n">01</span><div><h3>Escolha o plano</h3><p>Veja as opções abaixo e escolha a que combina com o seu ritmo.</p></div></li>
-      <li class="reveal"><span class="n">02</span><div><h3>Cadastre o rosto</h3><p>Na recepção registramos sua foto para liberar a catraca facial.</p></div></li>
-      <li class="reveal"><span class="n">03</span><div><h3>Bora treinar</h3><p>Acesso liberado. Acompanhe tudo pela área do aluno.</p></div></li>
+      <?php for ($i = 1; $i <= 3; $i++): if ($c['steps']["s{$i}_t"] === '') continue; ?>
+        <li class="reveal"><span class="n">0<?= $i ?></span><div><h3><?= h($c['steps']["s{$i}_t"]) ?></h3><p><?= h($c['steps']["s{$i}_p"]) ?></p></div></li>
+      <?php endfor; ?>
     </ol>
   </div>
 </section>
+<?php endif; ?>
 
 <section class="block alt" id="planos">
   <div class="wrap">
     <div class="section-head center reveal">
-      <div class="kicker">Planos</div>
-      <h2>Escolha o seu ritmo</h2>
-      <p>Todos os planos incluem acesso facial, musculação, área funcional e a área do aluno.</p>
+      <div class="kicker"><?= h($c['plans']['kicker']) ?></div>
+      <h2><?= h($c['plans']['title']) ?></h2>
+      <p><?= h($c['plans']['text']) ?></p>
     </div>
     <?php if (!$plans): ?>
       <p class="muted center">Os planos serão publicados em breve. <a href="#contato">Fale com a gente</a> para saber os valores.</p>
     <?php else: ?>
-      <?php $featured = count($plans) > 1 ? 1 : -1; ?>
+      <?php
+        $featured = array_search(1, array_map('intval', array_column($plans, 'featured')), true);
+        if ($featured === false) $featured = count($plans) > 1 ? 1 : -1;
+      ?>
       <div class="plans">
         <?php foreach ($plans as $i => $p): ?>
-          <?php $days = (int)$p['duration_days']; ?>
+          <?php $days = (int)$p['duration_days']; $items = $lines($p['features'] ?: $c['plans']['features']); ?>
           <div class="plan reveal<?= $i === $featured ? ' featured' : '' ?>">
             <?php if ($i === $featured): ?><span class="tag">Mais escolhido</span><?php endif; ?>
             <h3><?= h($p['name']) ?></h3>
             <div class="price"><?= money((int)$p['price_cents']) ?><small>/ <?= $days === 30 ? 'mês' : h($days) . ' dias' ?></small></div>
+            <?php if ($p['description']): ?><p class="plan-desc"><?= h($p['description']) ?></p><?php endif; ?>
             <ul>
-              <li><?= icon('check') ?>Acesso pela catraca com reconhecimento facial</li>
-              <li><?= icon('check') ?>Musculação e treino funcional</li>
-              <li><?= icon('check') ?>Área do aluno com pagamentos e acessos</li>
+              <?php foreach ($items as $it): ?><li><?= icon('check') ?><?= h($it) ?></li><?php endforeach; ?>
             </ul>
-            <a class="btn btn-block<?= $i === $featured ? '' : ' btn-outline' ?>" href="<?= h($contactHref) ?>">Assinar plano</a>
+            <a class="btn btn-block<?= $i === $featured ? '' : ' btn-outline' ?>" href="<?= h($contactHref) ?>"><?= h($c['plans']['btn']) ?></a>
           </div>
         <?php endforeach; ?>
       </div>
@@ -112,8 +118,8 @@ page_start('Início', 'site');
       <div class="kicker">Horários</div>
       <h2>Funcionamento</h2>
       <div class="hours"><?= icon('clock') ?><p><?= h($gym['hours']) ?></p></div>
-      <p class="muted">Com o acesso facial, você entra dentro do horário que o seu plano permite.</p>
-      <a class="btn btn-block btn-outline" href="<?= h($contactHref) ?>">Agende uma visita</a>
+      <p class="muted"><?= h($c['hours']['note']) ?></p>
+      <a class="btn btn-block btn-outline" href="<?= h($contactHref) ?>"><?= h($c['hero']['btn2']) ?></a>
     </div>
     <div class="info-card reveal" id="contato">
       <div class="kicker">Contato</div>
@@ -128,15 +134,17 @@ page_start('Início', 'site');
   </div>
 </section>
 
+<?php if ($c['cta']['show'] === '1'): ?>
 <section class="final-cta">
   <div class="wrap reveal">
-    <h2>Seu próximo treino começa <span class="hl">hoje.</span></h2>
-    <p>Venha conhecer a estrutura da Brother Fitness e treine com quem leva a sério.</p>
+    <h2><?= h($c['cta']['title']) ?> <span class="hl"><?= h($c['cta']['title_hl']) ?></span></h2>
+    <p><?= h($c['cta']['text']) ?></p>
     <div class="cta">
-      <a class="btn btn-lg btn-light" href="#planos">Escolher meu plano</a>
-      <a class="btn btn-lg btn-outline-light" href="/login.php">Já sou aluno</a>
+      <a class="btn btn-lg btn-light" href="#planos"><?= h($c['cta']['btn1']) ?></a>
+      <a class="btn btn-lg btn-outline-light" href="/login.php"><?= h($c['cta']['btn2']) ?></a>
     </div>
   </div>
 </section>
+<?php endif; ?>
 <?php
 page_end();

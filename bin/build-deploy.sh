@@ -14,12 +14,14 @@ cp config.php "$OUT/app/config.php"
 
 # Caminhos: páginas da raiz usam app/, páginas em pastas usam ../app/
 find "$OUT" -maxdepth 1 -name '*.php' -exec sed -i "s|/../src/|/app/src/|g; s|/../config.php|/app/config.php|g" {} +
-find "$OUT/admin" "$OUT/aluno" -name '*.php' -exec sed -i "s|/../../src/|/../app/src/|g" {} +
+find "$OUT/admin" "$OUT/aluno" "$OUT/api" -name '*.php' -exec sed -i "s|/../../src/|/../app/src/|g" {} +
 sed -i "s|/../public/assets/img/|/../../assets/img/|g; s|/../public' . \$path|/../..' . \$path|g" "$OUT/app/src/layout.php"
 
 cat > "$OUT/.htaccess" <<'HT'
 Options -Indexes
 DirectoryIndex index.php
+# Repassa a chave da catraca (Authorization) para o PHP
+SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 HT
 cat > "$OUT/app/.htaccess" <<'HT'
 Require all denied

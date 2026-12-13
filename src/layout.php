@@ -43,6 +43,24 @@ function icon(string $name): string
         'eye'      => '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
         'eye-off'  => '<path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
         'alert'    => '<circle cx="12" cy="12" r="9"/><path d="M12 8v4.5M12 16h.01"/>',
+        'users'    => '<path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="8" r="3.5"/><path d="M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/>',
+        'user'     => '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
+        'wallet'   => '<path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-4a2 2 0 0 0 0 4h4v2a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/>',
+        'door'     => '<path d="M13 4H6v16h7M13 4l6 2v14l-6 1z"/><path d="M10.5 12h.01"/>',
+        'play'     => '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',
+        'layout'   => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 20V9"/>',
+        'briefcase'=> '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+        'calendar' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+        'logout'   => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+        'plus'     => '<path d="M12 5v14M5 12h14"/>',
+        'edit'     => '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+        'trash'    => '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+        'search'   => '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+        'x'        => '<path d="M6 6l12 12M18 6 6 18"/>',
+        'key'      => '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/>',
+        'cpu'      => '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+        'external' => '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+        'money'    => '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
         'check'    => '<path d="m5 12 5 5L20 7"/>',
     ][$name] ?? '';
     return '<svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $p . '</svg>';
@@ -61,7 +79,6 @@ function flash_html(): string
 function page_start(string $title, string $area = 'site'): void
 {
     $GLOBALS['bf_area'] = $area;
-    $user = current_user();
     echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width,initial-scale=1">'
         . '<title>' . h($title) . ' · Brother Fitness</title>'
@@ -71,7 +88,7 @@ function page_start(string $title, string $area = 'site'): void
         . '<link rel="apple-touch-icon" href="/assets/img/icon-192.png">'
         . '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
         . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600;700;800&display=swap">'
-        . '<link rel="stylesheet" href="' . asset('/assets/css/style.css') . '"></head><body class="area-' . h($area) . '">';
+        . '<link rel="stylesheet" href="' . asset('/assets/css/style.css') . '"></head><body class="area-' . h($area) . ($area === 'site' ? '' : ' app-body') . '">';
 
     if ($area === 'site') {
         echo '<header class="topbar site-top" id="topo"><div class="wrap nav">'
@@ -80,25 +97,67 @@ function page_start(string $title, string $area = 'site'): void
             . '<label for="menu-toggle" class="menu-btn" aria-label="Abrir menu"><span></span><span></span><span></span></label>'
             . '<nav class="site-nav"><a href="/#sobre">A academia</a><a href="/#planos">Planos</a><a href="/#horarios">Horários</a><a href="/#contato">Contato</a>'
             . '<a class="btn btn-sm" href="/login.php">Área do aluno</a></nav></div></header>';
-    } else {
-        $links = $area === 'admin'
-            ? [['/admin/', 'Painel'], ['/admin/alunos.php', 'Alunos'], ['/admin/planos.php', 'Planos']]
-            : [['/aluno/', 'Minha conta']];
-        echo '<header class="topbar app"><div class="wrap nav">'
-            . '<a href="' . ($area === 'admin' ? '/admin/' : '/aluno/') . '" class="brand-link">' . logo_html('small') . '</a>'
-            . '<nav>';
-        foreach ($links as [$href, $label]) {
-            echo '<a href="' . h($href) . '">' . h($label) . '</a>';
-        }
-        echo '<span class="who">' . h($user['email'] ?? '') . '</span>'
-            . '<a class="btn btn-sm btn-ghost" href="/logout.php">Sair</a></nav></div></header>';
+        echo '<main class="site">';
+        return;
     }
-    echo '<main class="' . ($area === 'site' ? 'site' : 'wrap') . '">' . ($area === 'site' ? '' : flash_html());
+    app_shell_start($title, $area);
+}
+
+/** Menu lateral do sistema (gestão e área do aluno). */
+function app_nav(string $area): array
+{
+    if ($area === 'aluno') {
+        return [['/aluno/', 'home', 'Início'], ['/aluno/plano.php', 'wallet', 'Meu plano'],
+                ['/aluno/videos.php', 'play', 'Videoaulas'], ['/aluno/acessos.php', 'door', 'Meus acessos'],
+                ['/aluno/perfil.php', 'user', 'Meus dados']];
+    }
+    $items = [
+        ['painel', '/admin/', 'chart', 'Painel'],
+        ['acesso', '/admin/acesso.php', 'door', 'Recepção'],
+        ['alunos', '/admin/alunos.php', 'users', 'Alunos'],
+        ['financeiro', '/admin/financeiro.php', 'money', 'Financeiro'],
+        ['planos', '/admin/planos.php', 'tag', 'Planos'],
+        ['videos', '/admin/videos.php', 'play', 'Videoaulas'],
+        ['funcionarios', '/admin/funcionarios.php', 'briefcase', 'Funcionários'],
+        ['funcionarios', '/admin/escala.php', 'calendar', 'Escala'],
+        ['site', '/admin/site.php', 'layout', 'Site'],
+    ];
+    $out = [];
+    foreach ($items as [$mod, $href, $ico, $label]) {
+        if (can($mod)) $out[] = [$href, $ico, $label];
+    }
+    return $out;
+}
+
+function app_shell_start(string $title, string $area): void
+{
+    $u = auth_user();
+    $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    $path = preg_replace('~/index\.php$~', '/', $path);
+    $active = $GLOBALS['bf_nav'] ?? $path;
+    echo '<input type="checkbox" id="side-toggle" class="side-toggle" aria-hidden="true">'
+        . '<div class="app">'
+        . '<aside class="sidebar"><div class="side-brand"><a href="' . ($area === 'aluno' ? '/aluno/' : '/admin/') . '">' . logo_html('side-logo') . '</a>'
+        . '<span class="side-tag">' . ($area === 'aluno' ? 'Área do aluno' : 'Gestão') . '</span></div><nav class="side-nav">';
+    foreach (app_nav($area) as [$href, $ico, $label]) {
+        echo '<a href="' . h($href) . '"' . ($active === $href ? ' class="on" aria-current="page"' : '') . '>' . icon($ico) . '<span>' . h($label) . '</span></a>';
+    }
+    echo '</nav><div class="side-foot">'
+        . '<a href="/" target="_blank" rel="noopener" class="side-link">' . icon('external') . '<span>Ver site</span></a>'
+        . ($area !== 'aluno' ? '<a href="/conta.php" class="side-link' . ($active === '/conta.php' ? ' on' : '') . '">' . icon('key') . '<span>Minha senha</span></a>' : '')
+        . '<div class="side-user"><span class="avatar">' . h(mb_strtoupper(mb_substr((string)($u['display_name'] ?? '?'), 0, 1))) . '</span>'
+        . '<span class="who"><b>' . h($u['display_name'] ?? '') . '</b><small>' . h($u['role_label'] ?? '') . '</small></span>'
+        . '<a href="/logout.php" class="logout" title="Sair" aria-label="Sair">' . icon('logout') . '</a></div>'
+        . '</div></aside>'
+        . '<label for="side-toggle" class="side-backdrop" aria-hidden="true"></label>'
+        . '<div class="app-main"><header class="app-top"><label for="side-toggle" class="side-btn" aria-label="Abrir menu"><span></span><span></span><span></span></label>'
+        . '<span class="app-title">' . h($title) . '</span></header>'
+        . '<main class="app-content">' . flash_html();
 }
 
 function site_footer_html(): string
 {
-    $g = config()['gym'];
+    $g = gym();
     $year = date('Y');
     $wa = preg_replace('/\D/', '', (string)($g['whatsapp'] ?? ''));
     $tel = preg_replace('/\D/', '', (string)$g['phone']);
@@ -110,7 +169,7 @@ function site_footer_html(): string
     return '<footer class="site-footer"><div class="wrap">'
         . '<div class="fgrid">'
         . '<div class="fcol fbrand"><a href="/" class="brand-link">' . logo_html('flogo') . '</a>'
-        . '<p>Musculação, treino funcional e acompanhamento de perto. Acesso 24h por reconhecimento facial.</p></div>'
+        . '<p>' . h(site_content()['footer']['text']) . '</p></div>'
         . '<div class="fcol"><h4>Navegação</h4><ul>'
         . $item('/', 'home', 'Início')
         . $item('/#sobre', 'building', 'A academia')
@@ -145,6 +204,5 @@ function page_end(): void
             . '<script src="' . asset('/assets/js/site.js') . '" defer></script></body></html>';
         return;
     }
-    echo '</main><footer class="footer"><div class="wrap">© ' . date('Y') . ' Brother Fitness · Todos os direitos reservados</div></footer>'
-        . '</body></html>';
+    echo '</main></div></div><script src="' . asset('/assets/js/app.js') . '" defer></script></body></html>';
 }

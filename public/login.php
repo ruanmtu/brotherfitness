@@ -17,9 +17,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['csrf'] = bin2hex(random_bytes(16));
         $_SESSION['user'] = ['id' => $user['id'], 'email' => $user['email'],
             'role' => $user['role'], 'student_id' => $user['student_id']];
-        redirect($user['role'] === 'admin' ? '/admin/' : '/aluno/');
+        $me = auth_user();
+        if ($me) {
+            db()->prepare('UPDATE users SET last_login_at = ? WHERE id = ?')->execute([now(), $user['id']]);
+            redirect(home_for($me));
+        }
+        $_SESSION = [];
+        $error = 'Este acesso está desativado. Fale com a recepção.';
+    } else {
+        $error = 'E-mail ou senha inválidos.';
     }
-    $error = 'E-mail ou senha inválidos.';
+}
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && ($me = auth_user())) {
+    redirect(home_for($me));
 }
 
 page_start('Entrar', 'site');
