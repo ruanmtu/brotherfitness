@@ -13,6 +13,13 @@ function logo_html(string $extraClass = ''): string
     return '<span class="brand ' . h($extraClass) . '">BROTHER<b>FITNESS</b></span>';
 }
 
+/** URL de arquivo estático com versão (data de modificação), para o navegador e o cache do servidor baixarem a versão nova a cada deploy. */
+function asset(string $path): string
+{
+    $file = __DIR__ . '/../public' . $path;
+    return $path . (is_file($file) ? '?v=' . filemtime($file) : '');
+}
+
 function flash_html(): string
 {
     $f = flash_get();
@@ -36,7 +43,7 @@ function page_start(string $title, string $area = 'site'): void
         . '<link rel="apple-touch-icon" href="/assets/img/icon-192.png">'
         . '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
         . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600;700;800&display=swap">'
-        . '<link rel="stylesheet" href="/assets/css/style.css"></head><body class="area-' . h($area) . '">';
+        . '<link rel="stylesheet" href="' . asset('/assets/css/style.css') . '"></head><body class="area-' . h($area) . '">';
 
     if ($area === 'site') {
         echo '<header class="topbar site-top" id="topo"><div class="wrap nav">'
@@ -91,7 +98,7 @@ function page_end(): void
 {
     if (($GLOBALS['bf_area'] ?? 'site') === 'site') {
         echo '</main>' . site_footer_html()
-            . '<script src="/assets/js/site.js" defer></script></body></html>';
+            . '<script src="' . asset('/assets/js/site.js') . '" defer></script></body></html>';
         return;
     }
     echo '</main><footer class="footer"><div class="wrap">© ' . date('Y') . ' Brother Fitness · Todos os direitos reservados</div></footer>'
