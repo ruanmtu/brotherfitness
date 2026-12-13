@@ -24,18 +24,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 page_start('Entrar', 'site');
 ?>
-<div class="auth-wrap">
-  <div class="auth-card">
-    <a href="/" class="brand-link"><?= logo_html() ?></a>
-    <h2 style="text-align:center;margin-top:14px">Entrar</h2>
-    <p class="muted" style="text-align:center">Aluno ou gestão, use seu e-mail e senha.</p>
-    <?php if ($error): ?><div class="flash flash-error"><?= h($error) ?></div><?php endif; ?>
-    <form method="post" class="stack">
-      <?= csrf_field() ?>
-      <label>E-mail <input type="email" name="email" required autofocus></label>
-      <label>Senha <input type="password" name="password" required></label>
-      <button class="btn btn-block" type="submit">Entrar</button>
-    </form>
+<section class="login">
+  <div class="login-bg" aria-hidden="true"></div>
+  <div class="wrap login-grid">
+    <aside class="login-side">
+      <img src="/assets/img/logo.svg" alt="" class="login-mark" width="656" height="512">
+      <div class="eyebrow">Área do aluno e gestão</div>
+      <h1>Bem-vindo de <span class="hl">volta.</span></h1>
+      <p>Acompanhe sua mensalidade, pagamentos e acessos em um só lugar.</p>
+      <ul class="login-perks">
+        <li><span class="fi"><?= icon('chart') ?></span>Mensalidade e pagamentos em dia</li>
+        <li><span class="fi"><?= icon('face') ?></span>Histórico de acessos pela catraca facial</li>
+        <li><span class="fi"><?= icon('shield') ?></span>Acesso protegido e individual</li>
+      </ul>
+    </aside>
+
+    <div class="login-card">
+      <div class="login-head">
+        <a href="/" class="brand-link login-logo-sm" aria-label="Brother Fitness, página inicial"><?= logo_html() ?></a>
+        <h2>Entrar</h2>
+        <p>Aluno ou gestão: use o seu e-mail e senha.</p>
+      </div>
+      <?= flash_html() ?>
+      <?php if ($error): ?>
+        <div class="login-error" role="alert"><?= icon('alert') ?><span><?= h($error) ?></span></div>
+      <?php endif; ?>
+      <form method="post" class="login-form" novalidate>
+        <?= csrf_field() ?>
+        <label class="field">
+          <span class="field-label">E-mail</span>
+          <span class="field-box"><?= icon('mail') ?>
+            <input type="email" name="email" value="<?= h($_POST['email'] ?? '') ?>" placeholder="seuemail@exemplo.com" autocomplete="username" required <?= $error ? '' : 'autofocus' ?>>
+          </span>
+        </label>
+        <label class="field">
+          <span class="field-label">Senha</span>
+          <span class="field-box"><?= icon('lock') ?>
+            <input type="password" name="password" id="password" placeholder="Sua senha" autocomplete="current-password" required <?= $error ? 'autofocus' : '' ?>>
+            <button type="button" class="pw-toggle" aria-label="Mostrar senha" aria-pressed="false"><?= icon('eye') ?></button>
+          </span>
+        </label>
+        <button class="btn btn-lg btn-block login-submit" type="submit">Entrar <?= icon('arrow') ?></button>
+      </form>
+      <div class="login-foot">
+        <p>Esqueceu a senha? <a href="/#contato">Fale com a recepção</a></p>
+        <p>Ainda não é aluno? <a href="/#planos">Conheça os planos</a></p>
+      </div>
+    </div>
   </div>
-</div>
+</section>
+<script>
+document.querySelector('.pw-toggle').addEventListener('click', function () {
+  var i = document.getElementById('password'), show = i.type === 'password';
+  i.type = show ? 'text' : 'password';
+  this.setAttribute('aria-pressed', show); this.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+  this.classList.toggle('on', show); i.focus();
+});
+</script>
 <?php page_end();
