@@ -986,3 +986,11 @@ a.status-hero { color: inherit; }
 .small-note .ico { width: 16px; height: 16px; flex: none; margin-top: 2px; }
 .small-note code { background: #141820; padding: 1px 6px; border-radius: 5px; color: var(--soft); }
 .stack-gap { margin-top: 24px; }
+
+/* Menu lateral sem barra de rolagem visível (continua rolando com a roda do mouse) */
+.side-nav, .side-results { scrollbar-width: none; -ms-overflow-style: none; }
+.side-nav::-webkit-scrollbar, .side-results::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.sidebar { color-scheme: dark; }
+
+/* Conteúdo ocupa toda a largura da tela */
+.app-content, .app-body main.app-content { max-width: none; }
