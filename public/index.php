@@ -104,7 +104,7 @@ page_start('Início', 'site');
             <ul>
               <?php foreach ($items as $it): ?><li><?= icon('check') ?><?= h($it) ?></li><?php endforeach; ?>
             </ul>
-            <a class="btn btn-block<?= $i === $featured ? '' : ' btn-outline' ?>" href="<?= h($contactHref) ?>"><?= h($c['plans']['btn']) ?></a>
+            <a class="btn btn-block<?= $i === $featured ? '' : ' btn-outline' ?>" href="<?= h($contactHref) ?>" data-track="plano" data-label="<?= h($p['name']) ?>"><?= h($c['plans']['btn']) ?></a>
           </div>
         <?php endforeach; ?>
       </div>

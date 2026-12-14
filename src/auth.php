@@ -41,7 +41,8 @@ function auth_user(): ?array
     $sess = current_user();
     if (!$sess) return $cache = null;
 
-    $st = db()->prepare('SELECT u.id, u.email, u.role, u.student_id, u.employee_id, u.active,
+    $st = db()->prepare('SELECT u.id, u.email, u.role, u.student_id, u.employee_id, u.active, u.name, u.username,
+                                u.avatar_at, u.session_ver, u.created_at, u.last_login_at, u.password_changed_at,
                                 e.name AS emp_name, e.permissions, e.position, e.active AS emp_active,
                                 s.name AS stu_name
                          FROM users u
@@ -50,14 +51,15 @@ function auth_user(): ?array
                          WHERE u.id = ?');
     $st->execute([$sess['id']]);
     $u = $st->fetch();
-    if (!$u || !(int)$u['active'] || ($u['role'] === 'staff' && !(int)$u['emp_active'])) {
+    if (!$u || !(int)$u['active'] || ($u['role'] === 'staff' && !(int)$u['emp_active'])
+        || (int)$u['session_ver'] !== (int)($sess['ver'] ?? 0)) {
         $_SESSION = [];
         return $cache = null;
     }
     $u['perms'] = $u['role'] === 'admin'
         ? array_keys(MODULES)
         : ($u['role'] === 'staff' ? array_values(array_filter(explode(',', (string)$u['permissions']))) : []);
-    $u['display_name'] = $u['emp_name'] ?: ($u['stu_name'] ?: ($u['role'] === 'admin' ? 'Gestor' : $u['email']));
+    $u['display_name'] = $u['emp_name'] ?: ($u['stu_name'] ?: ($u['name'] ?: ($u['role'] === 'admin' ? 'Gestor' : $u['email'])));
     $u['role_label'] = $u['role'] === 'admin' ? 'Gestor' : ($u['role'] === 'staff' ? position_label((string)$u['position']) : 'Aluno');
     return $cache = $u;
 }
@@ -151,4 +153,24 @@ function weekday_name(int $d, bool $short = false): string
 {
     $n = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][$d] ?? '';
     return $short ? mb_substr($n, 0, 3) : $n;
+}
+
+/** Grava o login na sessão (usado no login e ao encerrar as outras sessões). */
+function start_session_for(array $user): void
+{
+    session_regenerate_id(true);
+    $_SESSION['csrf'] = bin2hex(random_bytes(16));
+    $_SESSION['user'] = ['id' => $user['id'], 'email' => $user['email'], 'role' => $user['role'],
+        'student_id' => $user['student_id'], 'ver' => (int)($user['session_ver'] ?? 0)];
+}
+
+/** Foto de perfil ou a inicial do nome. */
+function avatar_html(array $u, string $class = 'avatar'): string
+{
+    if (!empty($u['avatar_at'])) {
+        return '<span class="' . h($class) . ' has-img"><img src="/avatar.php?id=' . rawurlencode((string)$u['id'])
+            . '&amp;v=' . strtotime((string)$u['avatar_at']) . '" alt=""></span>';
+    }
+    $n = (string)($u['display_name'] ?? $u['name'] ?? '?');
+    return '<span class="' . h($class) . '">' . h(mb_strtoupper(mb_substr($n, 0, 1))) . '</span>';
 }

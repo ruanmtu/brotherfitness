@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/stats.php';
+
 /** Logo: usa o arquivo enviado pela academia se existir; senão, a marca em texto. */
 function logo_html(string $extraClass = ''): string
 {
@@ -62,6 +64,9 @@ function icon(string $name): string
         'external' => '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
         'money'    => '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
         'check'    => '<path d="m5 12 5 5L20 7"/>',
+        'camera'   => '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
+        'trend'    => '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+        'settings' => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     ][$name] ?? '';
     return '<svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $p . '</svg>';
 }
@@ -96,11 +101,54 @@ function page_start(string $title, string $area = 'site'): void
             . '<input type="checkbox" id="menu-toggle" class="menu-toggle" aria-hidden="true">'
             . '<label for="menu-toggle" class="menu-btn" aria-label="Abrir menu"><span></span><span></span><span></span></label>'
             . '<nav class="site-nav"><a href="/#sobre">A academia</a><a href="/#planos">Planos</a><a href="/#horarios">Horários</a><a href="/#contato">Contato</a>'
-            . '<a class="btn btn-sm" href="/login.php">Área do aluno</a></nav></div></header>';
+            . '<a class="btn btn-sm btn-enter" href="/login.php" data-track="entrar">' . icon('login') . '<span>Entrar</span></a></nav></div></header>';
         echo '<main class="site">';
+        track_visit(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
         return;
     }
     app_shell_start($title, $area);
+}
+
+/** Funções que a busca do menu encontra: [link, ícone, nome, palavras-chave]. */
+function app_commands(string $area): array
+{
+    $k = [
+        '/admin/' => 'inicio resumo dashboard visao geral', '/admin/acesso.php' => 'catraca entrada check-in liberar portaria',
+        '/admin/alunos.php' => 'lista clientes matriculas', '/admin/financeiro.php' => 'pagamentos mensalidades receber caixa',
+        '/admin/planos.php' => 'precos valores mensalidade', '/admin/videos.php' => 'youtube aparelhos treinos',
+        '/admin/funcionarios.php' => 'equipe colaboradores permissoes', '/admin/escala.php' => 'horarios turnos plantao',
+        '/admin/site.php' => 'textos pagina inicial index conteudo banner editar', '/admin/estatisticas.php' => 'visitas acessos relatorios analytics graficos',
+        '/aluno/' => 'inicio resumo', '/aluno/plano.php' => 'mensalidade renovar trocar pagar', '/aluno/videos.php' => 'treinos aparelhos youtube',
+        '/aluno/acessos.php' => 'frequencia catraca entradas historico', '/aluno/perfil.php' => 'telefone endereco contato emergencia cadastro',
+    ];
+    $out = [];
+    foreach (app_nav($area) as [$href, $ico, $label]) $out[] = [$href, $ico, $label, $k[$href] ?? ''];
+    if ($area === 'aluno') {
+        $out[] = ['/aluno/plano.php', 'wallet', 'Renovar ou trocar de plano', 'pagar mensalidade solicitar'];
+    } else {
+        $extra = [
+            ['alunos', '/admin/aluno_novo.php', 'plus', 'Novo aluno', 'cadastrar matricular matricula adicionar'],
+            ['acesso', '/admin/acesso.php', 'door', 'Registrar entrada manual', 'liberar catraca excecao check-in'],
+            ['financeiro', '/admin/financeiro.php?tab=vencidas', 'alert', 'Mensalidades vencidas', 'inadimplentes atraso cobranca devendo'],
+            ['financeiro', '/admin/financeiro.php?tab=aberto', 'wallet', 'Pagamentos em aberto', 'pendentes a receber'],
+            ['financeiro', '/admin/financeiro.php?tab=pagas', 'money', 'Pagamentos recebidos', 'receita caixa faturamento'],
+            ['financeiro', '/admin/financeiro.php?tab=solicitacoes', 'tag', 'Solicitações de plano', 'renovacao troca pedidos aprovar'],
+            ['planos', '/admin/planos.php', 'plus', 'Criar plano', 'novo preco valor'],
+            ['videos', '/admin/videos.php', 'plus', 'Adicionar videoaula', 'novo video youtube'],
+            ['funcionarios', '/admin/funcionarios.php', 'plus', 'Novo funcionário', 'contratar cadastrar equipe'],
+            ['site', '/', 'external', 'Ver o site', 'abrir pagina publica'],
+        ];
+        foreach ($extra as [$mod, $href, $ico, $label, $kw]) if (can($mod)) $out[] = [$href, $ico, $label, $kw];
+        if (is_owner()) $out[] = ['/admin/acesso.php#dispositivos', 'cpu', 'Leitores da catraca', 'dispositivos idface token integracao'];
+    }
+    return array_merge($out, [
+        ['/conta.php', 'settings', 'Minha conta', 'perfil configuracoes dados'],
+        ['/conta.php#perfil', 'camera', 'Trocar foto de perfil', 'avatar imagem nome'],
+        ['/conta.php#acesso', 'mail', 'Alterar e-mail ou usuário', 'login'],
+        ['/conta.php#senha', 'key', 'Alterar senha', 'password'],
+        ['/conta.php#seguranca', 'shield', 'Sair dos outros aparelhos', 'sessoes seguranca'],
+        ['/logout.php', 'logout', 'Sair do sistema', 'logout deslogar encerrar'],
+    ]);
 }
 
 /** Menu lateral do sistema (gestão e área do aluno). */
@@ -121,6 +169,7 @@ function app_nav(string $area): array
         ['funcionarios', '/admin/funcionarios.php', 'briefcase', 'Funcionários'],
         ['funcionarios', '/admin/escala.php', 'calendar', 'Escala'],
         ['site', '/admin/site.php', 'layout', 'Site'],
+        ['site', '/admin/estatisticas.php', 'trend', 'Estatísticas'],
     ];
     $out = [];
     foreach ($items as [$mod, $href, $ico, $label]) {
@@ -135,18 +184,26 @@ function app_shell_start(string $title, string $area): void
     $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
     $path = preg_replace('~/index\.php$~', '/', $path);
     $active = $GLOBALS['bf_nav'] ?? $path;
+    $cmds = array_map(fn($c) => ['h' => $c[0], 'i' => icon($c[1]), 'l' => $c[2], 'k' => $c[3]], app_commands($area));
+    $find = ($area === 'admin' && can('alunos')) ? '/admin/alunos.php?q=' : '';
     echo '<input type="checkbox" id="side-toggle" class="side-toggle" aria-hidden="true">'
         . '<div class="app">'
         . '<aside class="sidebar"><div class="side-brand"><a href="' . ($area === 'aluno' ? '/aluno/' : '/admin/') . '">' . logo_html('side-logo') . '</a>'
-        . '<span class="side-tag">' . ($area === 'aluno' ? 'Área do aluno' : 'Gestão') . '</span></div><nav class="side-nav">';
+        . '<span class="side-tag">' . ($area === 'aluno' ? 'Área do aluno' : 'Gestão') . '</span></div>'
+        . '<div class="side-search" data-find="' . h($find) . '"><label class="ss-box">' . icon('search')
+        . '<input type="search" id="side-q" placeholder="Buscar função…" autocomplete="off" spellcheck="false" aria-label="Buscar função no sistema" aria-controls="side-results">'
+        . '<kbd>Ctrl K</kbd></label></div>'
+        . '<script type="application/json" id="side-cmds">' . json_encode($cmds, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) . '</script>'
+        . '<div class="side-results" id="side-results" role="listbox" hidden></div>'
+        . '<nav class="side-nav">';
     foreach (app_nav($area) as [$href, $ico, $label]) {
         echo '<a href="' . h($href) . '"' . ($active === $href ? ' class="on" aria-current="page"' : '') . '>' . icon($ico) . '<span>' . h($label) . '</span></a>';
     }
     echo '</nav><div class="side-foot">'
         . '<a href="/" target="_blank" rel="noopener" class="side-link">' . icon('external') . '<span>Ver site</span></a>'
-        . ($area !== 'aluno' ? '<a href="/conta.php" class="side-link' . ($active === '/conta.php' ? ' on' : '') . '">' . icon('key') . '<span>Minha senha</span></a>' : '')
-        . '<div class="side-user"><span class="avatar">' . h(mb_strtoupper(mb_substr((string)($u['display_name'] ?? '?'), 0, 1))) . '</span>'
-        . '<span class="who"><b>' . h($u['display_name'] ?? '') . '</b><small>' . h($u['role_label'] ?? '') . '</small></span>'
+        . '<a href="/conta.php" class="side-link' . ($active === '/conta.php' ? ' on' : '') . '">' . icon('settings') . '<span>Minha conta</span></a>'
+        . '<div class="side-user"><a href="/conta.php" class="side-me" title="Minha conta">' . avatar_html($u ?? []) 
+        . '<span class="who"><b>' . h($u['display_name'] ?? '') . '</b><small>' . h($u['role_label'] ?? '') . '</small></span></a>'
         . '<a href="/logout.php" class="logout" title="Sair" aria-label="Sair">' . icon('logout') . '</a></div>'
         . '</div></aside>'
         . '<label for="side-toggle" class="side-backdrop" aria-hidden="true"></label>'

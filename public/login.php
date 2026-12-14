@@ -5,18 +5,15 @@ require __DIR__ . '/../src/layout.php';
 $error = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    $email = strtolower(trim((string)($_POST['email'] ?? '')));
+    $email = mb_strtolower(trim((string)($_POST['email'] ?? '')));
     $password = (string)($_POST['password'] ?? '');
 
-    $stmt = db()->prepare('SELECT * FROM users WHERE email = ? AND active = 1');
-    $stmt->execute([$email]);
+    $stmt = db()->prepare('SELECT * FROM users WHERE (email = ? OR username = ?) AND active = 1 LIMIT 1');
+    $stmt->execute([$email, $email]);
     $user = $stmt->fetch();
 
     if ($user && password_verify($password, $user['password_hash'])) {
-        session_regenerate_id(true);
-        $_SESSION['csrf'] = bin2hex(random_bytes(16));
-        $_SESSION['user'] = ['id' => $user['id'], 'email' => $user['email'],
-            'role' => $user['role'], 'student_id' => $user['student_id']];
+        start_session_for($user);
         $me = auth_user();
         if ($me) {
             db()->prepare('UPDATE users SET last_login_at = ? WHERE id = ?')->execute([now(), $user['id']]);
@@ -25,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION = [];
         $error = 'Este acesso está desativado. Fale com a recepção.';
     } else {
-        $error = 'E-mail ou senha inválidos.';
+        $error = 'Login ou senha inválidos.';
     }
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' && ($me = auth_user())) {
@@ -53,7 +50,7 @@ page_start('Entrar', 'site');
       <div class="login-head">
         <a href="/" class="brand-link login-logo-sm" aria-label="Brother Fitness, página inicial"><?= logo_html() ?></a>
         <h2>Entrar</h2>
-        <p>Aluno ou gestão: use o seu e-mail e senha.</p>
+        <p>Aluno ou gestão: use o seu e-mail (ou usuário) e senha.</p>
       </div>
       <?= flash_html() ?>
       <?php if ($error): ?>
@@ -62,9 +59,9 @@ page_start('Entrar', 'site');
       <form method="post" class="login-form" novalidate>
         <?= csrf_field() ?>
         <label class="field">
-          <span class="field-label">E-mail</span>
+          <span class="field-label">E-mail ou usuário</span>
           <span class="field-box"><?= icon('mail') ?>
-            <input type="email" name="email" value="<?= h($_POST['email'] ?? '') ?>" placeholder="seuemail@exemplo.com" autocomplete="username" required <?= $error ? '' : 'autofocus' ?>>
+            <input type="text" name="email" value="<?= h($_POST['email'] ?? '') ?>" placeholder="seuemail@exemplo.com" autocapitalize="none" spellcheck="false" autocomplete="username" required <?= $error ? '' : 'autofocus' ?>>
           </span>
         </label>
         <label class="field">

@@ -2,14 +2,11 @@
 require __DIR__ . '/../../src/bootstrap.php';
 require __DIR__ . '/../../src/layout.php';
 require __DIR__ . '/../../src/membership.php';
-require __DIR__ . '/../../src/password.php';
 
 [$u, $student] = student_me();
 switch (post_action()) {
     case null:
         break;
-    case 'password':
-        handle_password_change($u);
     case 'contact': {
         $phone = post('phone');
         db()->prepare('UPDATE students SET phone = ?, address = ?, emergency_contact = ?, updated_at = ? WHERE id = ?')
@@ -22,7 +19,7 @@ switch (post_action()) {
 
 page_start('Meus dados', 'aluno');
 ?>
-<div class="page-head"><div><h1>Meus dados</h1><p>Para alterar nome, CPF ou e-mail, fale com a recepção.</p></div></div>
+<div class="page-head"><div><h1>Meus dados</h1><p>Nome, e-mail, foto e senha ficam em <a href="/conta.php">Minha conta</a>. Para corrigir o CPF, fale com a recepção.</p></div></div>
 <div class="cols-2">
   <section class="panel">
     <h2>Cadastro</h2>
@@ -43,9 +40,11 @@ page_start('Meus dados', 'aluno');
       <div class="form-actions"><button class="btn btn-sm" type="submit">Salvar</button></div>
     </form>
   </section>
-  <section class="panel">
-    <h2>Alterar senha</h2>
-    <?php password_form(); ?>
+  <section class="panel account-link">
+    <?= avatar_html($u, 'avatar avatar-lg') ?>
+    <h2>Minha conta</h2>
+    <p class="muted">Troque sua foto de perfil, nome, e-mail, usuário de login e senha.</p>
+    <a class="btn btn-sm" href="/conta.php"><?= icon('user') ?> Abrir minha conta</a>
   </section>
 </div>
 <?php page_end();

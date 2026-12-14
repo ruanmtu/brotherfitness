@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Assim o dono não precisa rodar SQL no phpMyAdmin a cada atualização do sistema.
  */
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 function column_exists(PDO $pdo, string $table, string $column): bool
 {
@@ -114,6 +114,46 @@ function migrate(PDO $pdo): void
             INDEX idx_req_status (status),
             CONSTRAINT fk_req_student FOREIGN KEY (student_id) REFERENCES students(id),
             CONSTRAINT fk_req_plan FOREIGN KEY (plan_id) REFERENCES plans(id)) $T");
+    }
+
+    if ($version < 2) {
+        // Minha conta: nome de exibição, usuário para login, foto e encerramento de sessões.
+        add_column($pdo, 'users', 'name', 'VARCHAR(160) NULL');
+        add_column($pdo, 'users', 'username', 'VARCHAR(40) NULL');
+        add_column($pdo, 'users', 'avatar_at', 'DATETIME NULL');
+        add_column($pdo, 'users', 'session_ver', 'INT NOT NULL DEFAULT 0');
+        add_column($pdo, 'users', 'password_changed_at', 'DATETIME NULL');
+        $idx = $pdo->query("SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND INDEX_NAME = 'uq_users_username'")->fetchColumn();
+        if (!$idx) $pdo->exec('ALTER TABLE users ADD UNIQUE KEY uq_users_username (username)');
+
+        $pdo->exec("CREATE TABLE IF NOT EXISTS user_avatars (
+            user_id CHAR(36) PRIMARY KEY,
+            mime VARCHAR(30) NOT NULL,
+            data MEDIUMBLOB NOT NULL,
+            updated_at DATETIME NOT NULL) $T");
+
+        // Estatísticas do site: sem IP guardado, só um código diário anônimo por visitante.
+        $pdo->exec("CREATE TABLE IF NOT EXISTS site_visits (
+            id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            created_at DATETIME NOT NULL,
+            day DATE NOT NULL,
+            visitor CHAR(16) NOT NULL,
+            path VARCHAR(190) NOT NULL,
+            source VARCHAR(40) NOT NULL,
+            referrer_host VARCHAR(120) NULL,
+            device VARCHAR(10) NOT NULL,
+            browser VARCHAR(20) NOT NULL,
+            INDEX idx_visits_day (day),
+            INDEX idx_visits_created (created_at)) $T");
+
+        $pdo->exec("CREATE TABLE IF NOT EXISTS site_events (
+            id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            created_at DATETIME NOT NULL,
+            day DATE NOT NULL,
+            visitor CHAR(16) NOT NULL,
+            event VARCHAR(40) NOT NULL,
+            label VARCHAR(120) NULL,
+            INDEX idx_events_day (day)) $T");
     }
 
     $pdo->prepare("REPLACE INTO settings (k, v, updated_at) VALUES ('schema_version', ?, ?)")
