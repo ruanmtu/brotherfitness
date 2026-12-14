@@ -819,3 +819,29 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; background: #07090
 .cols > .panel, .cols-2 > .panel, .cols-3 > .panel { margin-top: 0; }
 .app-body .kpis { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 a.status-hero { color: inherit; }
+
+/* Menu lateral em trilho: recolhido mostra só os ícones e abre ao passar o mouse (desktop) */
+@media (min-width: 961px) {
+  .app-body { --rail: 78px; }
+  .app-main { margin-left: var(--rail); }
+  .sidebar {
+    width: var(--rail); overflow: hidden;
+    transition: width .22s cubic-bezier(.4,0,.2,1), box-shadow .22s;
+  }
+  .sidebar:hover, .sidebar:focus-within { width: var(--side); box-shadow: 24px 0 60px rgba(0,0,0,.55); }
+  .side-brand { padding: 20px 13px 18px; min-width: var(--side); }
+  .side-brand .side-logo { width: 52px; height: auto; flex: none; }
+  .side-nav { overflow-x: hidden; }
+  .side-nav a, .side-link { padding: 11px 17px; white-space: nowrap; min-width: calc(var(--side) - 24px); }
+  .side-nav a .ico, .side-link .ico { flex: none; }
+  .side-user { min-width: calc(var(--side) - 24px); }
+  .side-tag, .side-nav a span, .side-link span, .side-user .who, .side-user .logout {
+    opacity: 0; transition: opacity .15s;
+  }
+  .sidebar:hover :is(.side-tag, .side-nav a span, .side-link span, .side-user .who, .side-user .logout),
+  .sidebar:focus-within :is(.side-tag, .side-nav a span, .side-link span, .side-user .who, .side-user .logout) {
+    opacity: 1; transition-delay: .08s;
+  }
+  .side-user .logout { pointer-events: none; }
+  .sidebar:hover .side-user .logout, .sidebar:focus-within .side-user .logout { pointer-events: auto; }
+}
