@@ -30,7 +30,7 @@ const IDFACE_GRANTED = [7, 10, 11, 12, 15];
 function idface_cfg(): array
 {
     $c = json_decode((string)setting_get('idface_config', '{}'), true) ?: [];
-    return $c + ['ip' => '', 'port' => 80, 'login' => 'admin', 'password' => 'admin', 'open_action' => 'sec_box', 'open_param' => 'id=65793, reason=3', 'enabled' => false];
+    return $c + ['ip' => '', 'port' => 80, 'login' => 'admin', 'password' => 'admin', 'open_action' => 'sec_box', 'open_param' => 'id=65793, reason=3', 'enabled' => false, 'mode' => 'teste'];
 }
 
 final class IdFaceError extends RuntimeException {}
@@ -157,9 +157,19 @@ function idface_people(): array
  * Deixa o leitor igual ao sistema: cria usuários que faltam, acerta nomes e bloqueios.
  * Usuários cadastrados direto no leitor e ainda sem vínculo não são mexidos (aparecem no painel para vincular).
  */
-function idface_reconcile(): array
+/**
+ * Modo teste: o sistema só mexe no leitor para as pessoas que você cadastrar o rosto ou vincular pela página Catraca.
+ * Os demais usuários do leitor (ex.: de um sistema antigo) ficam intocados. Modo completo: controla todos os cadastros ativos.
+ */
+function idface_test_mode(): bool
+{
+    return (idface_cfg()['mode'] ?? 'teste') !== 'completo';
+}
+
+function idface_reconcile(?string $include = null): array
 {
     $pdo = db();
+    $test = idface_test_mode();
     $group = idface_ensure_setup();
     $device = [];
     foreach (idface_load('users') as $u) $device[(int)$u['id']] = $u;
@@ -178,6 +188,7 @@ function idface_reconcile(): array
     foreach ($people as &$p) {
         if (!$p['face_id']) {
             if (!$p['active']) continue;             // cadastro inativo e nunca enviado: não precisa ir para o leitor
+            if ($test && $p['id'] !== $include) continue;   // modo teste: só quem foi pedido pela recepção
             $key = name_key($p['name']);
             $table = $p['type'] === 'student' ? 'students' : 'employees';
             if (count($freeByName[$key] ?? []) === 1 && count($peopleByName[$key]) === 1) {
@@ -267,6 +278,7 @@ function idface_pull_logs(): int
         $uid = (int)($l['user_id'] ?? 0);
         $who = $byFace[$uid] ?? null;
         if (in_array($event, [9, 14], true)) { $last = max($last, (int)$l['id']); continue; }   // menu / sem resposta: não é passagem
+        if (!$who && idface_test_mode()) { $last = max($last, (int)$l['id']); continue; }      // modo teste: só passagens de quem está vinculado
         $granted = in_array($event, IDFACE_GRANTED, true);
         $ins->execute([
             uuid(), 'idface', $l['id'] . '-' . $l['time'],
@@ -339,7 +351,7 @@ function idface_open(): string
 function idface_enroll(array $cmd): string
 {
     $table = $cmd['person_type'] === 'employee' ? 'employees' : 'students';
-    idface_reconcile();   // garante que a pessoa já existe no leitor
+    idface_reconcile((string)$cmd['person_id']);   // garante que a pessoa já existe no leitor
     $s = db()->prepare("SELECT face_id, name FROM `$table` WHERE id = ?");
     $s->execute([$cmd['person_id']]);
     $p = $s->fetch();

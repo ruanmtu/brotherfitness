@@ -69,7 +69,7 @@ switch (post_action()) {
         $new = ['ip' => $ip, 'port' => max(1, (int)post('port', '80')), 'login' => post('login') ?: 'admin',
                 'password' => post('password') !== '' ? post('password') : $c['password'],
                 'open_action' => isset($opens[$open]) ? $open : 'sec_box', 'open_param' => $opens[$open] ?? 'id=65793, reason=3',
-                'enabled' => post('enabled') === '1'];
+                'enabled' => post('enabled') === '1', 'mode' => post('mode') === 'completo' ? 'completo' : 'teste'];
         setting_set('idface_config', json_encode($new, JSON_UNESCAPED_UNICODE));
         back_with('ok', 'Configuração do leitor salva. O PC da recepção aplica em alguns segundos.');
     }
@@ -125,7 +125,7 @@ page_start('Catraca', 'admin');
     <div class="k-lbl">PC da recepção</div>
     <div class="k-sub"><?= $local ? 'Sistema local da recepção' : 'Último contato ' . h(ago_text($st['ago'])) ?><?= !empty($st['host']) ? ' · ' . h($st['host']) : '' ?></div></div>
   <div class="kpi <?= $devOk && $st['online'] ? 'ok' : ($devTxt === 'Não configurado' ? 'warn' : 'bad') ?>"><div class="k-ico"><?= icon('face') ?></div>
-    <div class="k-num k-txt"><?= h($devTxt) ?></div><div class="k-lbl">Leitor iDFace<?= $cfg['ip'] ? ' · ' . h($cfg['ip']) : '' ?></div>
+    <div class="k-num k-txt"><?= h($devTxt) ?></div><div class="k-lbl">Leitor iDFace<?= $cfg['ip'] ? ' · ' . h($cfg['ip']) : '' ?><?= ($cfg['mode'] ?? 'teste') !== 'completo' ? ' · <b>modo teste</b>' : '' ?></div>
     <div class="k-sub"><?= !empty($st['device']['error']) ? h($st['device']['error']) : (isset($st['device']['users']) ? (int)$st['device']['users'] . ' pessoa(s) no leitor' : '—') ?></div></div>
   <div class="kpi <?= !empty($st['sync']['ok']) ? 'ok' : 'warn' ?>"><div class="k-ico"><?= icon('trend') ?></div>
     <div class="k-num k-txt"><?= !empty($st['sync']['ok']) ? 'Em dia' : 'Pendente' ?></div><div class="k-lbl">Sincronização nuvem ↔ recepção</div>
@@ -197,6 +197,12 @@ page_start('Catraca', 'admin');
             <option value="door"<?= $cfg['open_action'] === 'door' ? ' selected' : '' ?>>Relé interno (porta 1) — outros leitores</option>
             <option value="catra"<?= $cfg['open_action'] === 'catra' ? ' selected' : '' ?>>Catraca Control iD (os dois sentidos)</option>
           </select></label>
+        <label class="full">Modo
+          <select name="mode">
+            <option value="teste"<?= ($cfg['mode'] ?? 'teste') !== 'completo' ? ' selected' : '' ?>>Teste — só mexe em quem você cadastrar o rosto ou vincular aqui</option>
+            <option value="completo"<?= ($cfg['mode'] ?? '') === 'completo' ? ' selected' : '' ?>>Completo — controla todos os alunos e funcionários</option>
+          </select>
+          <span class="hint">No modo teste os outros usuários do leitor (ex.: do sistema antigo) não são alterados, vinculados nem bloqueados.</span></label>
         <label class="check full"><input type="checkbox" name="enabled" value="1"<?= $cfg['enabled'] ? ' checked' : '' ?>> Integração com o leitor ligada</label>
       </div>
       <div class="form-actions"><button class="btn btn-sm" type="submit"><?= icon('check') ?> Salvar</button></div>
