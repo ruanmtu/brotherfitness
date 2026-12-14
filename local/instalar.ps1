@@ -48,6 +48,9 @@ function NewSecret($n) { -join ((48..57) + (65..90) + (97..122) | Get-Random -Co
 
 try {
     Write-Host 'Brother Fitness - instalação do sistema da recepção' -ForegroundColor Green
+    if (-not [Environment]::Is64BitOperatingSystem -or [Environment]::OSVersion.Version.Major -lt 10) {
+        throw 'Este computador precisa de Windows 10 ou 11 de 64 bits.'
+    }
     New-Item -ItemType Directory -Force -Path $Base, "$Base\baixados" | Out-Null
     $dl = "$Base\baixados"
 
@@ -174,17 +177,51 @@ try {
     }
     Write-Host '    painel OK'
 
+    Step 'Programa Brother Fitness (janela própria)'
+    $J = "$Base\janela"
+    $exe = "$J\BrotherFitness.exe"
+    Get-Process BrotherFitness -ErrorAction SilentlyContinue | Stop-Process -Force
+    New-Item -ItemType Directory -Force -Path $J | Out-Null
+    Copy-Item "$Base\site\app\local\janela\*" $J -Recurse -Force
+    # Motor do Edge para programas (WebView2): já vem no Windows 11 e na maioria dos Windows 10; instala se faltar
+    $wv = 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+    $temWv = @("HKLM:\$wv", ("HKCU:\" + $wv.Replace('WOW6432Node\', ''))) | Where-Object { (Get-ItemProperty $_ -ErrorAction SilentlyContinue).pv -and (Get-ItemProperty $_).pv -ne '0.0.0.0' }
+    if (-not $temWv) {
+        try {
+            Download 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' "$dl\webview2.exe"
+            Start-Process "$dl\webview2.exe" -ArgumentList '/silent', '/install' -Wait
+        } catch { Write-Host "    aviso: não instalou o WebView2 ($($_.Exception.Message))" -ForegroundColor Yellow }
+    }
+    # Compila o programa aqui mesmo, com o compilador que já vem no Windows (.NET Framework)
+    $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+    Remove-Item $exe -Force -ErrorAction SilentlyContinue
+    if (Test-Path $csc) {
+        $saida = & { $ErrorActionPreference = 'Continue'; & $csc /nologo /target:winexe /platform:x64 /optimize+ "/out:$exe" "/win32icon:$J\app.ico" `
+            "/r:$J\Microsoft.Web.WebView2.Core.dll" "/r:$J\Microsoft.Web.WebView2.WinForms.dll" /r:System.Windows.Forms.dll /r:System.Drawing.dll "$J\BrotherFitness.cs" 2>&1 }
+        if (-not (Test-Path $exe)) { $saida | ForEach-Object { Write-Host "    $_" } }
+    }
+    $alvo = $null; $args3 = ''; $icone = "$J\app.ico"
+    if (Test-Path $exe) {
+        $alvo = $exe
+        Write-Host '    programa pronto'
+    } else {
+        # Sem o programa: abre numa janela do navegador que houver no PC (Edge, Chrome, Brave) ou no navegador padrão
+        Write-Host '    aviso: usando o navegador para abrir o sistema' -ForegroundColor Yellow
+        $navs = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe",
+                  "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
+                  "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe", "$env:ProgramFiles\BraveSoftware\Brave-Browser\Application\brave.exe")
+        $nav = $navs | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+        if ($nav) { $alvo = $nav; $args3 = "--app=http://localhost:$WebPort/login.php" }
+        else { $alvo = "$env:WINDIR\explorer.exe"; $args3 = "http://localhost:$WebPort/login.php" }
+    }
+
     Step 'Atalho na área de trabalho'
-    # Abre o sistema numa janela própria (sem barra do navegador), com a logo da academia
-    $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-    $icone = "$Base\site\assets\img\app.ico"
     $sh = New-Object -ComObject WScript.Shell
     $menu = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs"
     foreach ($pasta in @([Environment]::GetFolderPath('CommonDesktopDirectory'), $menu)) {
         if (-not $pasta) { continue }
         $a = $sh.CreateShortcut("$pasta\Brother Fitness.lnk")
-        if ($edge) { $a.TargetPath = $edge; $a.Arguments = "--app=http://localhost:$WebPort/login.php" }
-        else { $a.TargetPath = "http://localhost:$WebPort/login.php" }
+        $a.TargetPath = $alvo; $a.Arguments = $args3; $a.WorkingDirectory = $J
         $a.IconLocation = "$icone,0"
         $a.Description = 'Sistema da recepção Brother Fitness'
         $a.Save()
@@ -193,6 +230,8 @@ try {
     foreach ($pasta in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'))) {
         Remove-Item "$pasta\Brother Fitness - Recepcao.url" -Force -ErrorAction SilentlyContinue
     }
+    # Faz o Windows recarregar os ícones (evita mostrar o ícone antigo guardado)
+    try { Start-Process "$env:WINDIR\System32\ie4uinit.exe" -ArgumentList '-show' -WindowStyle Hidden } catch { }
     Write-Host '    atalho "Brother Fitness" criado'
 
     Write-Host ''
@@ -200,7 +239,8 @@ try {
     Write-Host "Abra pelo atalho 'Brother Fitness' na área de trabalho ou em http://localhost:$WebPort"
     Write-Host 'Entre com o mesmo e-mail e senha do site. Configure o leitor facial no menu Catraca.'
     Start-Sleep -Seconds 3
-    Start-Process "$([Environment]::GetFolderPath('CommonDesktopDirectory'))\Brother Fitness.lnk"
+    # Abre como usuário normal (não como administrador)
+    Start-Process "$env:WINDIR\explorer.exe" "`"$([Environment]::GetFolderPath('CommonDesktopDirectory'))\Brother Fitness.lnk`""
 } catch {
     Write-Host ''
     Write-Host "ERRO: $($_.Exception.Message)" -ForegroundColor Red
