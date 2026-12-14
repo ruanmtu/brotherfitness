@@ -1012,3 +1012,6 @@ a.status-hero { color: inherit; }
 .steps-list { margin: 6px 0 14px; padding-left: 20px; color: var(--soft); display: grid; gap: 8px; font-size: .92rem; }
 .app-body label.check { display: flex; align-items: center; gap: 10px; font-size: .9rem; }
 .app-body label.check input { width: auto; }
+
+/* PC da recepção: login da gestão ocupa a tela toda, sem cabeçalho do site */
+.site-local { min-height: 100vh; display: flex; flex-direction: column; }

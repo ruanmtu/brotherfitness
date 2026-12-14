@@ -95,6 +95,11 @@ function page_start(string $title, string $area = 'site'): void
         . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600;700;800&display=swap">'
         . '<link rel="stylesheet" href="' . asset('/assets/css/style.css') . '"></head><body class="area-' . h($area) . ($area === 'site' ? '' : ' app-body') . '">';
 
+    if ($area === 'site' && is_local_node()) {
+        // PC da recepção: painel de gestão, sem o cabeçalho e o rodapé do site
+        echo '<main class="site site-local">';
+        return;
+    }
     if ($area === 'site') {
         echo '<header class="topbar site-top" id="topo"><div class="wrap nav">'
             . '<a href="/" class="brand-link" aria-label="Brother Fitness, página inicial">' . logo_html() . '</a>'
@@ -273,7 +278,7 @@ function site_footer_html(): string
 function page_end(): void
 {
     if (($GLOBALS['bf_area'] ?? 'site') === 'site') {
-        echo '</main>' . site_footer_html()
+        echo '</main>' . (is_local_node() ? '' : site_footer_html())
             . '<script src="' . asset('/assets/js/site.js') . '" defer></script></body></html>';
         return;
     }

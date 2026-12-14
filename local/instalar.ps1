@@ -24,6 +24,26 @@ function Download($urls, $out) {
     throw "Não foi possível baixar $out"
 }
 function WriteUtf8($path, $text) { [IO.File]::WriteAllText($path, $text, (New-Object Text.UTF8Encoding $false)) }
+function Sql($user, $pw, $sql) {
+    # Manda o SQL pela entrada padrão (evita problemas de aspas do PowerShell)
+    $ErrorActionPreference = 'Continue'
+    $args2 = @("-u$user", '-h127.0.0.1', "-P$DbPort")
+    if ($pw) { $args2 += "-p$pw" }
+    $sql | & "$Base\mariadb\bin\mariadb.exe" @args2 2>&1 | ForEach-Object { Write-Host "    $_" }
+    return ($LASTEXITCODE -eq 0)
+}
+function WaitDb() {
+    for ($i = 0; $i -lt 30; $i++) {
+        try { $c = New-Object Net.Sockets.TcpClient('127.0.0.1', $DbPort); $c.Close(); return } catch { Start-Sleep -Seconds 1 }
+    }
+    throw 'O banco de dados (MariaDB) não iniciou.'
+}
+function UserSql($dbPw) {
+    return "CREATE DATABASE IF NOT EXISTS brotherfitness CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`n" +
+           "CREATE USER IF NOT EXISTS 'bf'@'localhost' IDENTIFIED BY '$dbPw'; ALTER USER 'bf'@'localhost' IDENTIFIED BY '$dbPw';`n" +
+           "CREATE USER IF NOT EXISTS 'bf'@'127.0.0.1' IDENTIFIED BY '$dbPw'; ALTER USER 'bf'@'127.0.0.1' IDENTIFIED BY '$dbPw';`n" +
+           "GRANT ALL ON brotherfitness.* TO 'bf'@'localhost'; GRANT ALL ON brotherfitness.* TO 'bf'@'127.0.0.1'; FLUSH PRIVILEGES;`n"
+}
 function NewSecret($n) { -join ((48..57) + (65..90) + (97..122) | Get-Random -Count $n | ForEach-Object { [char]$_ }) }
 
 try {
@@ -68,14 +88,12 @@ try {
         $dbPw = NewSecret 24
         & "$Base\mariadb\bin\mariadb-install-db.exe" "--datadir=$Base\dados" "--service=BrotherFitnessDB" "--password=$rootPw" "--port=$DbPort"
         Start-Service BrotherFitnessDB
-        Start-Sleep -Seconds 4
-        $sql = "CREATE DATABASE IF NOT EXISTS brotherfitness CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; " +
-               "CREATE USER IF NOT EXISTS 'bf'@'localhost' IDENTIFIED BY '$dbPw'; CREATE USER IF NOT EXISTS 'bf'@'127.0.0.1' IDENTIFIED BY '$dbPw'; " +
-               "GRANT ALL ON brotherfitness.* TO 'bf'@'localhost'; GRANT ALL ON brotherfitness.* TO 'bf'@'127.0.0.1'; FLUSH PRIVILEGES;"
-        & "$Base\mariadb\bin\mariadb.exe" -uroot "-p$rootPw" -h127.0.0.1 "-P$DbPort" -e $sql
+        WaitDb
         WriteUtf8 "$Base\senha-banco-root.txt" "Senha do usuário root do MariaDB (porta $DbPort): $rootPw`r`nGuarde em lugar seguro.`r`n"
+        if (-not (Sql 'root' $rootPw (UserSql $dbPw))) { Write-Host '    aviso: não criou o usuário do banco; vou consertar adiante.' -ForegroundColor Yellow }
     } else {
         Start-Service BrotherFitnessDB -ErrorAction SilentlyContinue
+        WaitDb
     }
 
     Step 'Baixando o sistema da nuvem'
@@ -91,6 +109,29 @@ try {
         WriteUtf8 $cfgFile $cfg
     } elseif (Test-Path "$dl\config.local.php.bak") {
         Copy-Item "$dl\config.local.php.bak" $cfgFile -Force
+    }
+
+    Step 'Conferindo o acesso ao banco'
+    $dbPw = ([regex]::Match((Get-Content $cfgFile -Raw), "'pass'\s*=>\s*'([^']*)'")).Groups[1].Value
+    if (Sql 'bf' $dbPw 'SELECT 1;' ) {
+        Write-Host '    banco OK'
+    } else {
+        Write-Host '    consertando o usuário do banco...' -ForegroundColor Yellow
+        $rootPw = ([regex]::Match((Get-Content "$Base\senha-banco-root.txt" -Raw -ErrorAction SilentlyContinue), ':\s*(\S+)')).Groups[1].Value
+        $ok = $rootPw -and (Sql 'root' $rootPw (UserSql $dbPw))
+        if (-not $ok) {
+            # Senha root desconhecida: reinicia o banco sem checar senhas, redefine root e o usuário do sistema
+            $rootPw = NewSecret 24
+            Stop-Service BrotherFitnessDB -Force
+            $tmp = Start-Process "$Base\mariadb\bin\mariadbd.exe" -ArgumentList "--defaults-file=`"$Base\dados\my.ini`"", '--skip-grant-tables', '--console' -PassThru -WindowStyle Hidden
+            WaitDb
+            $ok = Sql 'root' '' ("FLUSH PRIVILEGES; ALTER USER 'root'@'localhost' IDENTIFIED BY '$rootPw';`n" + (UserSql $dbPw))
+            Stop-Process -Id $tmp.Id -Force; Start-Sleep -Seconds 3
+            Start-Service BrotherFitnessDB; WaitDb
+            WriteUtf8 "$Base\senha-banco-root.txt" "Senha do usuário root do MariaDB (porta $DbPort): $rootPw`r`nGuarde em lugar seguro.`r`n"
+        }
+        if (-not (Sql 'bf' $dbPw 'SELECT 1;')) { throw 'Não consegui acessar o banco de dados.' }
+        Write-Host '    banco consertado'
     }
 
     Step 'Primeira sincronização (traz alunos, planos, pagamentos e usuários da nuvem)'
