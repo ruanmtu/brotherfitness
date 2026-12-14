@@ -98,22 +98,47 @@ try {
     Step 'Primeira sincronização (traz alunos, planos, pagamentos e usuários da nuvem)'
     w32tm /resync /force 2>$null | Out-Null
     & "$Base\php\php.exe" "$Base\site\app\worker.php" --once
+    if ($LASTEXITCODE -ne 0) { Write-Host '    aviso: a primeira sincronização não terminou; ela continua sozinha depois.' -ForegroundColor Yellow }
 
     Step 'Serviços que iniciam com o Windows'
-    schtasks /Create /F /TN 'BrotherFitness\Painel' /SC ONSTART /RU SYSTEM /RL HIGHEST /TR "`"$Base\site\app\local\servidor.bat`"" | Out-Null
-    schtasks /Create /F /TN 'BrotherFitness\Sincronizacao' /SC ONSTART /RU SYSTEM /RL HIGHEST /TR "`"$Base\site\app\local\sincronizar.bat`"" | Out-Null
-    schtasks /End /TN 'BrotherFitness\Painel' 2>$null | Out-Null
-    schtasks /End /TN 'BrotherFitness\Sincronizacao' 2>$null | Out-Null
+    $tarefas = @{ 'Painel' = "$Base\site\app\local\servidor.bat"; 'Sincronizacao' = "$Base\site\app\local\sincronizar.bat" }
+    foreach ($nome in $tarefas.Keys) {
+        Stop-ScheduledTask -TaskPath '\BrotherFitness\' -TaskName $nome -ErrorAction SilentlyContinue
+    }
     Get-Process php -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Base*" } | Stop-Process -Force
-    schtasks /Run /TN 'BrotherFitness\Painel' | Out-Null
-    schtasks /Run /TN 'BrotherFitness\Sincronizacao' | Out-Null
+    # Funciona também na bateria (notebook), sem limite de tempo e reinicia se cair
+    $cfgTarefa = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) `
+                 -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -StartWhenAvailable -MultipleInstances IgnoreNew
+    $quem = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+    foreach ($nome in $tarefas.Keys) {
+        $acao = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c `"$($tarefas[$nome])`""
+        Register-ScheduledTask -TaskPath '\BrotherFitness\' -TaskName $nome -Action $acao -Trigger (New-ScheduledTaskTrigger -AtStartup) `
+            -Settings $cfgTarefa -Principal $quem -Force | Out-Null
+        Start-ScheduledTask -TaskPath '\BrotherFitness\' -TaskName $nome
+    }
 
     Step 'Liberando a porta do painel na rede interna'
     Get-NetFirewallRule -DisplayName 'Brother Fitness (painel)' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
     New-NetFirewallRule -DisplayName 'Brother Fitness (painel)' -Direction Inbound -LocalPort $WebPort -Protocol TCP -Action Allow -Profile Private, Domain | Out-Null
 
-    $lnk = "$env:PUBLIC\Desktop\Brother Fitness - Recepcao.url"
-    WriteUtf8 $lnk "[InternetShortcut]`r`nURL=http://localhost:$WebPort/login.php`r`nIconFile=$Base\site\assets\img\icon-192.png`r`n"
+    Step 'Conferindo se o painel abriu'
+    $ok = $false
+    for ($i = 0; $i -lt 30 -and -not $ok; $i++) {
+        try { Invoke-WebRequest -Uri "http://127.0.0.1:$WebPort/login.php" -UseBasicParsing -TimeoutSec 3 | Out-Null; $ok = $true } catch { Start-Sleep -Seconds 1 }
+    }
+    if (-not $ok) {
+        Write-Host '    O painel não respondeu. Diagnóstico:' -ForegroundColor Yellow
+        & "$Base\php\php.exe" -v
+        if (Test-Path "$Base\site\app\logs\servidor.log") { Get-Content "$Base\site\app\logs\servidor.log" -Tail 15 }
+        Get-ScheduledTask -TaskPath '\BrotherFitness\' | Get-ScheduledTaskInfo | Format-Table TaskName, LastRunTime, LastTaskResult -AutoSize
+        throw 'O painel local não iniciou.'
+    }
+    Write-Host '    painel OK'
+
+    $conteudo = "[InternetShortcut]`r`nURL=http://localhost:$WebPort/login.php`r`nIconFile=$Base\site\assets\img\icon-192.png`r`nIconIndex=0`r`n"
+    foreach ($mesa in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'))) {
+        if ($mesa) { try { WriteUtf8 "$mesa\Brother Fitness - Recepcao.url" $conteudo; Write-Host "    atalho criado em $mesa" } catch { } }
+    }
 
     Write-Host ''
     Write-Host 'Pronto! O sistema da recepção está instalado.' -ForegroundColor Green
