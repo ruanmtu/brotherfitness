@@ -52,7 +52,7 @@ function account_handle(array $u, string $action): void
         case 'avatar':
             account_save_avatar($u);
         case 'avatar_remove':
-            db()->prepare('DELETE FROM user_avatars WHERE user_id = ?')->execute([$u['id']]);
+            sync_delete('user_avatars', $u['id']);
             db()->prepare('UPDATE users SET avatar_at = NULL WHERE id = ?')->execute([$u['id']]);
             back_with('ok', 'Foto removida.');
         case 'sessions': {

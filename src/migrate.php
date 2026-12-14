@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Assim o dono não precisa rodar SQL no phpMyAdmin a cada atualização do sistema.
  */
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 function column_exists(PDO $pdo, string $table, string $column): bool
 {
@@ -154,6 +154,47 @@ function migrate(PDO $pdo): void
             event VARCHAR(40) NOT NULL,
             label VARCHAR(120) NULL,
             INDEX idx_events_day (day)) $T");
+    }
+
+    if ($version < 3) {
+        // Sincronização nuvem <-> PC da recepção: cada linha guarda quando mudou (UTC, milissegundos).
+        $pdo->exec("CREATE TABLE IF NOT EXISTS sync_tombstones (
+            tbl VARCHAR(40) NOT NULL,
+            row_id VARCHAR(80) NOT NULL,
+            sync_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+            PRIMARY KEY (tbl, row_id),
+            INDEX idx_tomb_sync (sync_at)) $T");
+
+        // Leitor facial: id do usuário dentro do iDFace.
+        add_column($pdo, 'students', 'face_id', 'BIGINT NULL');
+        add_column($pdo, 'employees', 'face_id', 'BIGINT NULL');
+        add_column($pdo, 'access_events', 'employee_id', 'CHAR(36) NULL');
+        add_column($pdo, 'access_events', 'direction', 'VARCHAR(10) NULL');
+        add_column($pdo, 'access_events', 'event_code', 'INT NULL');
+        add_column($pdo, 'access_events', 'person_name', 'VARCHAR(160) NULL');
+
+        // Pedidos para o PC da recepção executar no leitor (cadastrar rosto, liberar catraca...).
+        $pdo->exec("CREATE TABLE IF NOT EXISTS device_commands (
+            id CHAR(36) PRIMARY KEY,
+            kind VARCHAR(30) NOT NULL,
+            person_type VARCHAR(10) NULL,
+            person_id CHAR(36) NULL,
+            status VARCHAR(15) NOT NULL DEFAULT 'pendente',
+            payload VARCHAR(255) NULL,
+            result VARCHAR(255) NULL,
+            created_by CHAR(36) NULL,
+            created_at DATETIME NOT NULL,
+            done_at DATETIME NULL,
+            sync_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+            INDEX idx_cmd_status (status),
+            INDEX idx_device_commands_sync (sync_at)) $T");
+
+        require_once __DIR__ . '/sync.php';
+        foreach (array_keys(SYNC_TABLES) as $t) {
+            if (!column_exists($pdo, $t, 'sync_at')) {
+                $pdo->exec("ALTER TABLE `$t` ADD COLUMN sync_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3), ADD INDEX idx_{$t}_sync (sync_at)");
+            }
+        }
     }
 
     $pdo->prepare("REPLACE INTO settings (k, v, updated_at) VALUES ('schema_version', ?, ?)")

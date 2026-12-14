@@ -2,6 +2,7 @@
 require __DIR__ . '/../../src/bootstrap.php';
 require __DIR__ . '/../../src/layout.php';
 require __DIR__ . '/../../src/membership.php';
+require __DIR__ . '/../../src/idface.php';
 
 $me = require_perm('acesso');
 $pdo = db();
@@ -23,12 +24,14 @@ switch (post_action()) {
         if (!$name) back_with('error', 'Aluno não encontrado.', $back);
         if ($acc['granted']) {
             record_access($sid, true, 'recepcao', null, $me['id']);
-            back_with('ok', "Entrada liberada: $name.", '/admin/acesso.php');
+            $turn = open_turnstile_if_configured();
+            back_with('ok', "Entrada liberada: $name." . $turn, '/admin/acesso.php');
         }
         if ($force) {
             $why = post('reason') ?: 'Liberado pela recepção';
             record_access($sid, true, 'recepcao', 'Exceção: ' . mb_substr($why, 0, 48), $me['id']);
-            back_with('ok', "Entrada liberada por exceção: $name.", '/admin/acesso.php');
+            $turn = open_turnstile_if_configured();
+            back_with('ok', "Entrada liberada por exceção: $name." . $turn, '/admin/acesso.php');
         }
         record_access($sid, false, 'recepcao', $acc['label'], $me['id']);
         back_with('error', "Entrada negada: $name ({$acc['label']}).", $back);
@@ -79,12 +82,12 @@ if ($q !== '') {
 
 $day = get_param('dia', today());
 if (!valid_date($day)) $day = today();
-$log = $pdo->prepare('SELECT e.*, s.name, s.id AS sid FROM access_events e LEFT JOIN students s ON s.id = e.student_id
+$log = $pdo->prepare('SELECT e.*, COALESCE(s.name, em.name, e.person_name) AS name, s.id AS sid FROM access_events e LEFT JOIN students s ON s.id = e.student_id LEFT JOIN employees em ON em.id = e.employee_id
                       WHERE e.occurred_at BETWEEN ? AND ? ORDER BY e.occurred_at DESC LIMIT 300');
 $log->execute([$day . ' 00:00:00', $day . ' 23:59:59']);
 $log = $log->fetchAll();
 $granted = count(array_filter($log, fn($e) => (int)$e['granted']));
-$people = count(array_unique(array_column(array_filter($log, fn($e) => (int)$e['granted']), 'student_id')));
+$people = count(array_unique(array_column(array_filter($log, fn($e) => (int)$e['granted'] && $e['student_id']), 'student_id')));
 $devices = is_owner() ? $pdo->query('SELECT * FROM access_devices ORDER BY created_at')->fetchAll() : [];
 
 page_start('Recepção', 'admin');
@@ -141,7 +144,7 @@ page_start('Recepção', 'admin');
             <tr>
               <td><?= h(date('H:i', strtotime($e['occurred_at']))) ?></td>
               <td><?= $e['sid'] && can('alunos') ? '<a class="row-link" href="/admin/aluno.php?id=' . h($e['sid']) . '">' . h($e['name']) . '</a>' : h($e['name'] ?? 'Não identificado') ?></td>
-              <td><?= str_starts_with($e['device_id'], 'recepcao') ? 'Recepção' : 'Catraca' ?></td>
+              <td><?= str_starts_with($e['device_id'], 'recepcao') ? 'Recepção' : ($e['device_id'] === 'idface' ? 'Leitor facial' : 'Catraca') ?><?= $e['employee_id'] ? '<span class="sub">Funcionário</span>' : '' ?></td>
               <td><?= (int)$e['granted'] ? '<span class="badge badge-ok">Liberado</span>' : '<span class="badge badge-bad">Negado</span>' ?><?= $e['reason'] ? '<span class="sub">' . h($e['reason']) . '</span>' : '' ?></td>
             </tr>
           <?php endforeach; ?></tbody>

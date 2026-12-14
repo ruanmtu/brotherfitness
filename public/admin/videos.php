@@ -31,7 +31,7 @@ switch (post_action()) {
         $pdo->prepare('UPDATE videos SET active = 1 - active, updated_at = ? WHERE id = ?')->execute([now(), post('id')]);
         back_with('ok', 'Videoaula atualizada.');
     case 'delete':
-        $pdo->prepare('DELETE FROM videos WHERE id = ?')->execute([post('id')]);
+        sync_delete('videos', post('id'));
         back_with('ok', 'Videoaula removida.');
     default:
         back_with('error', 'Ação desconhecida.');

@@ -113,7 +113,8 @@ function page_start(string $title, string $area = 'site'): void
 function app_commands(string $area): array
 {
     $k = [
-        '/admin/' => 'inicio resumo dashboard visao geral', '/admin/acesso.php' => 'catraca entrada check-in liberar portaria',
+        '/admin/' => 'inicio resumo dashboard visao geral', '/admin/acesso.php' => 'entrada check-in liberar portaria',
+        '/admin/catraca.php' => 'leitor facial idface rosto face biometria sincronizacao instalador programa recepcao',
         '/admin/alunos.php' => 'lista clientes matriculas', '/admin/financeiro.php' => 'pagamentos mensalidades receber caixa',
         '/admin/planos.php' => 'precos valores mensalidade', '/admin/videos.php' => 'youtube aparelhos treinos',
         '/admin/funcionarios.php' => 'equipe colaboradores permissoes', '/admin/escala.php' => 'horarios turnos plantao',
@@ -139,7 +140,11 @@ function app_commands(string $area): array
             ['site', '/', 'external', 'Ver o site', 'abrir pagina publica'],
         ];
         foreach ($extra as [$mod, $href, $ico, $label, $kw]) if (can($mod)) $out[] = [$href, $ico, $label, $kw];
-        if (is_owner()) $out[] = ['/admin/acesso.php#dispositivos', 'cpu', 'Leitores da catraca', 'dispositivos idface token integracao'];
+        if (can('acesso')) $out[] = ['/admin/catraca.php', 'door', 'Liberar catraca', 'abrir giro'];
+        if (can('alunos')) $out[] = ['/admin/catraca.php', 'camera', 'Cadastrar rosto no leitor', 'face facial biometria'];
+        if (is_owner()) $out[] = ['/admin/catraca.php#config', 'cpu', 'Configurar leitor facial', 'idface ip senha'];
+        if (is_owner() && !is_local_node()) $out[] = ['/admin/catraca.php#programa', 'layout', 'Instalar programa da recepção', 'instalador windows pc offline'];
+        if (is_owner()) $out[] = ['/admin/acesso.php#dispositivos', 'key', 'Chaves de integração (API)', 'dispositivos token integracao'];
     }
     return array_merge($out, [
         ['/conta.php', 'settings', 'Minha conta', 'perfil configuracoes dados'],
@@ -149,6 +154,16 @@ function app_commands(string $area): array
         ['/conta.php#seguranca', 'shield', 'Sair dos outros aparelhos', 'sessoes seguranca'],
         ['/logout.php', 'logout', 'Sair do sistema', 'logout deslogar encerrar'],
     ]);
+}
+
+/** No PC da recepção, avisa quando está sem internet (trabalhando só no banco local). */
+function local_banner(): string
+{
+    if (!is_local_node()) return '';
+    $st = local_status();
+    if (!empty($st['sync']['ok']) && $st['online']) return '';
+    $since = !empty($st['sync']['ok_at']) ? ' Última sincronização ' . ago_text(time() - strtotime($st['sync']['ok_at'] . ' UTC')) . '.' : '';
+    return '<div class="flash flash-warn offline-banner">' . icon('alert') . '<span><b>Sem conexão com o site.</b> O sistema continua funcionando aqui na recepção e envia as alterações assim que a internet voltar.' . h($since) . '</span></div>';
 }
 
 /** Menu lateral do sistema (gestão e área do aluno). */
@@ -162,6 +177,7 @@ function app_nav(string $area): array
     $items = [
         ['painel', '/admin/', 'chart', 'Painel'],
         ['acesso', '/admin/acesso.php', 'door', 'Recepção'],
+        ['acesso', '/admin/catraca.php', 'face', 'Catraca'],
         ['alunos', '/admin/alunos.php', 'users', 'Alunos'],
         ['financeiro', '/admin/financeiro.php', 'money', 'Financeiro'],
         ['planos', '/admin/planos.php', 'tag', 'Planos'],
@@ -189,7 +205,7 @@ function app_shell_start(string $title, string $area): void
     echo '<input type="checkbox" id="side-toggle" class="side-toggle" aria-hidden="true">'
         . '<div class="app">'
         . '<aside class="sidebar"><div class="side-brand"><a href="' . ($area === 'aluno' ? '/aluno/' : '/admin/') . '">' . logo_html('side-logo') . '</a>'
-        . '<span class="side-tag">' . ($area === 'aluno' ? 'Área do aluno' : 'Gestão') . '</span></div>'
+        . '<span class="side-tag">' . ($area === 'aluno' ? 'Área do aluno' : 'Gestão') . (is_local_node() ? '<small class="local-pill">Recepção · local</small>' : '') . '</span></div>'
         . '<div class="side-search" data-find="' . h($find) . '"><label class="ss-box">' . icon('search')
         . '<input type="search" id="side-q" placeholder="Buscar função…" autocomplete="off" spellcheck="false" aria-label="Buscar função no sistema" aria-controls="side-results">'
         . '<kbd>Ctrl K</kbd></label></div>'
@@ -209,7 +225,7 @@ function app_shell_start(string $title, string $area): void
         . '<label for="side-toggle" class="side-backdrop" aria-hidden="true"></label>'
         . '<div class="app-main"><header class="app-top"><label for="side-toggle" class="side-btn" aria-label="Abrir menu"><span></span><span></span><span></span></label>'
         . '<span class="app-title">' . h($title) . '</span></header>'
-        . '<main class="app-content">' . flash_html();
+        . '<main class="app-content">' . local_banner() . flash_html();
 }
 
 function site_footer_html(): string

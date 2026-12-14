@@ -25,8 +25,8 @@ $s = $pdo->prepare('SELECT COUNT(*) FROM access_events WHERE occurred_at >= ? AN
 $s->execute([today() . ' 00:00:00']);
 $entriesToday = (int)$s->fetchColumn();
 
-$s = $pdo->prepare('SELECT e.occurred_at, e.granted, e.reason, s.id, s.name FROM access_events e
-                    LEFT JOIN students s ON s.id = e.student_id ORDER BY e.occurred_at DESC LIMIT 8');
+$s = $pdo->prepare('SELECT e.occurred_at, e.granted, e.reason, s.id, COALESCE(s.name, em.name, e.person_name) AS name FROM access_events e
+                    LEFT JOIN students s ON s.id = e.student_id LEFT JOIN employees em ON em.id = e.employee_id ORDER BY e.occurred_at DESC LIMIT 8');
 $s->execute();
 $lastEntries = $s->fetchAll();
 

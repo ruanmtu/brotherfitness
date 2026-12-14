@@ -109,13 +109,13 @@ function status_badge(string $status): string
  * Todos os alunos com a situação calculada, em poucas consultas (para listas e painel).
  * Mesma regra de membership_status().
  */
-function students_overview(): array
+function students_overview(bool $fresh = false): array
 {
     static $rows = null;
-    if ($rows !== null) return $rows;
+    if ($rows !== null && !$fresh) return $rows;
     $pdo = db();
     $list = $pdo->prepare(
-        'SELECT s.id, s.name, s.cpf, s.email, s.phone, s.active, s.created_at,
+        'SELECT s.id, s.name, s.cpf, s.email, s.phone, s.active, s.created_at, s.face_id,
                 m.id AS mid, m.start_date, m.end_date, m.manual_block, p.name AS plan_name,
                 (SELECT 1 FROM users u WHERE u.student_id = s.id LIMIT 1) AS has_login
          FROM students s

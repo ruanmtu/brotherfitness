@@ -14,6 +14,7 @@ function stats_is_bot(string $ua): bool
 /** Visitas da equipe (gestor e funcionários) não contam. */
 function stats_should_track(): bool
 {
+    if (is_local_node()) return false;
     $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
     if (stats_is_bot($ua)) return false;
     $purpose = strtolower((string)($_SERVER['HTTP_SEC_PURPOSE'] ?? $_SERVER['HTTP_PURPOSE'] ?? ''));

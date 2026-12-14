@@ -28,6 +28,8 @@ function db(): PDO
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
+        // Horário do banco em UTC: as marcas de sincronização (sync_at) ficam iguais na nuvem e no PC da recepção.
+        $pdo->exec("SET time_zone = '+00:00'");
         require_once __DIR__ . '/migrate.php';
         migrate($pdo);
     }
@@ -136,4 +138,5 @@ function current_user(): ?array
 }
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/sync.php';
 require_once __DIR__ . '/content.php';

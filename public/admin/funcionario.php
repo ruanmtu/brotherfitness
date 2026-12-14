@@ -2,6 +2,7 @@
 require __DIR__ . '/../../src/bootstrap.php';
 require __DIR__ . '/../../src/layout.php';
 require __DIR__ . '/../../src/employees.php';
+require __DIR__ . '/../../src/idface.php';
 
 require_perm('funcionarios');
 $pdo = db();
@@ -76,7 +77,9 @@ switch (post_action()) {
     }
 
     case 'remove_shift': {
-        $pdo->prepare('DELETE FROM employee_shifts WHERE id = ? AND employee_id = ?')->execute([post('shift_id'), $id]);
+        $chk = $pdo->prepare('SELECT id FROM employee_shifts WHERE id = ? AND employee_id = ?');
+        $chk->execute([post('shift_id'), $id]);
+        if ($sh = $chk->fetchColumn()) sync_delete('employee_shifts', $sh);
         back_with('ok', 'Turno removido.');
     }
 
@@ -118,6 +121,8 @@ page_start($emp['name'], 'admin');
   </div>
 
   <div>
+    <?= face_panel('employee', $emp, (int)$emp['active'] === 1) ?>
+
     <section class="panel">
       <div class="panel-head"><h2>Acesso ao sistema</h2><?= $login ? ((int)$login['active'] ? '<span class="badge badge-ok">Ativo</span>' : '<span class="badge badge-muted">Desativado</span>') : '<span class="badge badge-muted">Sem login</span>' ?></div>
       <?php if (!$owner): ?>

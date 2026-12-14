@@ -23,7 +23,9 @@ switch (post_action()) {
         back_with('ok', 'Pedido enviado! A recepção vai confirmar e lançar a mensalidade.');
     }
     case 'cancel_request': {
-        $pdo->prepare("DELETE FROM plan_requests WHERE id = ? AND student_id = ? AND status = 'pendente'")->execute([post('request_id'), $sid]);
+        $chk = $pdo->prepare("SELECT id FROM plan_requests WHERE id = ? AND student_id = ? AND status = 'pendente'");
+        $chk->execute([post('request_id'), $sid]);
+        if ($rq = $chk->fetchColumn()) sync_delete('plan_requests', $rq);
         back_with('ok', 'Pedido cancelado.');
     }
     default:

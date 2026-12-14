@@ -37,7 +37,7 @@ switch (post_action()) {
         back_with('error', 'Ação desconhecida.');
 }
 
-$plans = $pdo->query('SELECT p.*, (SELECT COUNT(*) FROM memberships m WHERE m.plan_id = p.id AND m.cancelled = 0 AND m.end_date >= CURDATE()) AS students
+$plans = $pdo->query('SELECT p.*, (SELECT COUNT(*) FROM memberships m WHERE m.plan_id = p.id AND m.cancelled = 0 AND m.end_date >= ' . $pdo->quote(today()) . ') AS students
                       FROM plans p ORDER BY p.active DESC, p.sort_order, p.price_cents')->fetchAll();
 $default = site_content()['plans']['features'];
 

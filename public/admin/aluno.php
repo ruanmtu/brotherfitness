@@ -2,6 +2,7 @@
 require __DIR__ . '/../../src/bootstrap.php';
 require __DIR__ . '/../../src/layout.php';
 require __DIR__ . '/../../src/membership.php';
+require __DIR__ . '/../../src/idface.php';
 
 $me = require_perm('alunos');
 $pdo = db();
@@ -274,6 +275,8 @@ $hid = fn(string $action) => csrf_field() . '<input type="hidden" name="action" 
         <button class="btn btn-sm btn-ghost" type="submit"><?= (int)$student['active'] ? 'Desativar cadastro' : 'Reativar cadastro' ?></button>
       </form>
     </section>
+
+    <?= face_panel('student', $student, $access['granted']) ?>
 
     <section class="panel">
       <div class="panel-head"><h2>Área do aluno</h2><?= $login ? ((int)$login['active'] ? '<span class="badge badge-ok">Acesso ativo</span>' : '<span class="badge badge-muted">Desativado</span>') : '<span class="badge badge-muted">Sem acesso</span>' ?></div>
