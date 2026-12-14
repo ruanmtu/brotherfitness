@@ -89,8 +89,6 @@ try {
                "    'db' => ['dsn' => 'mysql:host=127.0.0.1;port=$DbPort;dbname=brotherfitness;charset=utf8mb4', 'user' => 'bf', 'pass' => '$dbPw'],`r`n" +
                "    'node' => 'local',`r`n    'sync' => ['url' => '$Url', 'token' => '$Token'],`r`n];`r`n"
         WriteUtf8 $cfgFile $cfg
-        Step 'Criando as tabelas'
-        cmd /c "`"$Base\mariadb\bin\mariadb.exe`" -ubf -p$dbPw -h127.0.0.1 -P$DbPort brotherfitness < `"$Base\site\app\schema.sql`""
     } elseif (Test-Path "$dl\config.local.php.bak") {
         Copy-Item "$dl\config.local.php.bak" $cfgFile -Force
     }
@@ -135,17 +133,33 @@ try {
     }
     Write-Host '    painel OK'
 
-    $conteudo = "[InternetShortcut]`r`nURL=http://localhost:$WebPort/login.php`r`nIconFile=$Base\site\assets\img\icon-192.png`r`nIconIndex=0`r`n"
-    foreach ($mesa in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'))) {
-        if ($mesa) { try { WriteUtf8 "$mesa\Brother Fitness - Recepcao.url" $conteudo; Write-Host "    atalho criado em $mesa" } catch { } }
+    Step 'Atalho na área de trabalho'
+    # Abre o sistema numa janela própria (sem barra do navegador), com a logo da academia
+    $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+    $icone = "$Base\site\assets\img\app.ico"
+    $sh = New-Object -ComObject WScript.Shell
+    $menu = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs"
+    foreach ($pasta in @([Environment]::GetFolderPath('CommonDesktopDirectory'), $menu)) {
+        if (-not $pasta) { continue }
+        $a = $sh.CreateShortcut("$pasta\Brother Fitness.lnk")
+        if ($edge) { $a.TargetPath = $edge; $a.Arguments = "--app=http://localhost:$WebPort/login.php" }
+        else { $a.TargetPath = "http://localhost:$WebPort/login.php" }
+        $a.IconLocation = "$icone,0"
+        $a.Description = 'Sistema da recepção Brother Fitness'
+        $a.Save()
     }
+    # Remove atalhos antigos (.url sem ícone)
+    foreach ($pasta in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'))) {
+        Remove-Item "$pasta\Brother Fitness - Recepcao.url" -Force -ErrorAction SilentlyContinue
+    }
+    Write-Host '    atalho "Brother Fitness" criado'
 
     Write-Host ''
     Write-Host 'Pronto! O sistema da recepção está instalado.' -ForegroundColor Green
-    Write-Host "Abra pelo atalho 'Brother Fitness - Recepcao' na área de trabalho ou em http://localhost:$WebPort"
+    Write-Host "Abra pelo atalho 'Brother Fitness' na área de trabalho ou em http://localhost:$WebPort"
     Write-Host 'Entre com o mesmo e-mail e senha do site. Configure o leitor facial no menu Catraca.'
     Start-Sleep -Seconds 3
-    Start-Process "http://localhost:$WebPort/login.php"
+    Start-Process "$([Environment]::GetFolderPath('CommonDesktopDirectory'))\Brother Fitness.lnk"
 } catch {
     Write-Host ''
     Write-Host "ERRO: $($_.Exception.Message)" -ForegroundColor Red

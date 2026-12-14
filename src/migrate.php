@@ -22,9 +22,26 @@ function add_column(PDO $pdo, string $table, string $column, string $definition)
     }
 }
 
+/** Banco vazio (ex.: PC da recepção recém-instalado): cria as tabelas base a partir do schema.sql. */
+function install_base_schema(PDO $pdo): void
+{
+    $t = $pdo->query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users'")->fetchColumn();
+    if ($t) return;
+    foreach ([__DIR__ . '/../schema.sql', __DIR__ . '/../sql/schema.sql'] as $file) {
+        if (!is_file($file)) continue;
+        $sql = preg_replace('~^\s*--.*$~m', '', (string)file_get_contents($file));
+        foreach (array_filter(array_map('trim', explode(';', $sql))) as $stmt) {
+            $pdo->exec($stmt);
+        }
+        return;
+    }
+    throw new RuntimeException('Banco vazio e schema.sql não encontrado.');
+}
+
 function migrate(PDO $pdo): void
 {
     $T = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+    install_base_schema($pdo);
     $pdo->exec("CREATE TABLE IF NOT EXISTS settings (
         k VARCHAR(80) PRIMARY KEY, v MEDIUMTEXT NULL, updated_at DATETIME NOT NULL) $T");
 

@@ -6,6 +6,22 @@ declare(strict_types=1);
 $config = require __DIR__ . '/../config.php';
 date_default_timezone_set($config['timezone']);
 
+/* Erro inesperado: registra em logs/php-erros.log. No PC da recepção também mostra o motivo na tela. */
+set_exception_handler(function (Throwable $e): void {
+    $msg = get_class($e) . ': ' . $e->getMessage() . ' em ' . basename($e->getFile()) . ':' . $e->getLine();
+    $dir = __DIR__ . '/../logs';
+    if (!is_dir($dir)) @mkdir($dir, 0775, true);
+    @file_put_contents($dir . '/php-erros.log', date('c') . ' ' . ($_SERVER['REQUEST_URI'] ?? 'cli') . ' ' . $msg . "\n", FILE_APPEND);
+    if (PHP_SAPI === 'cli') { fwrite(STDERR, $msg . "\n"); exit(1); }
+    if (!headers_sent()) http_response_code(500);
+    $local = (($GLOBALS['config']['node'] ?? 'cloud') === 'local');
+    echo '<!doctype html><meta charset="utf-8"><title>Erro</title><body style="font-family:system-ui;background:#111;color:#eee;padding:40px">'
+       . '<h1>Algo deu errado</h1><p>Tente de novo em instantes.</p>'
+       . ($local ? '<pre style="white-space:pre-wrap;background:#222;padding:16px;border-radius:8px">' . htmlspecialchars($msg) . '</pre>'
+                 . '<p>Tire um print desta tela e envie para o suporte.</p>' : '')
+       . '</body>';
+});
+
 if (PHP_SAPI !== 'cli') {
     session_name('bfsess');
     session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
