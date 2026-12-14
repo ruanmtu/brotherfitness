@@ -68,6 +68,8 @@ class Janela : Form
         Size = new Size(1280, 820);
         WindowState = FormWindowState.Maximized;
         KeyPreview = true;
+        // Sempre abre ocupando a tela toda (maximizado), mesmo que o Windows peça outro tamanho.
+        Shown += delegate { WindowState = FormWindowState.Maximized; Activate(); };
 
         string ico = Path.Combine(pasta, "app.ico");
         if (File.Exists(ico)) { try { Icon = new Icon(ico); } catch { } }

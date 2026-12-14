@@ -211,7 +211,7 @@ try {
                   "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
                   "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe", "$env:ProgramFiles\BraveSoftware\Brave-Browser\Application\brave.exe")
         $nav = $navs | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
-        if ($nav) { $alvo = $nav; $args3 = "--app=http://localhost:$WebPort/login.php" }
+        if ($nav) { $alvo = $nav; $args3 = "--app=http://localhost:$WebPort/login.php --start-maximized" }
         else { $alvo = "$env:WINDIR\explorer.exe"; $args3 = "http://localhost:$WebPort/login.php" }
     }
 
@@ -223,6 +223,7 @@ try {
         $a = $sh.CreateShortcut("$pasta\Brother Fitness.lnk")
         $a.TargetPath = $alvo; $a.Arguments = $args3; $a.WorkingDirectory = $J
         $a.IconLocation = "$icone,0"
+        $a.WindowStyle = 3   # abre maximizado
         $a.Description = 'Sistema da recepção Brother Fitness'
         $a.Save()
     }
