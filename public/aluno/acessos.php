@@ -37,7 +37,7 @@ page_start('Meus acessos', 'aluno');
     <div style="display:flex;align-items:flex-end;gap:12px;height:180px;margin-top:10px">
       <?php for ($i = 5; $i >= 0; $i--): $ym = date('Y-m', strtotime(date('Y-m-01') . " -$i months")); $d = (int)($byMonth[$ym] ?? 0); ?>
         <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end">
-          <b style="color:#fff;font-size:.9rem"><?= $d ?></b>
+          <b style="color:var(--strong);font-size:.9rem"><?= $d ?></b>
           <div style="width:100%;max-width:42px;border-radius:8px 8px 3px 3px;height:<?= max(4, round($d / $maxD * 130)) ?>px;background:<?= $i === 0 ? 'linear-gradient(180deg,var(--blue-hi),var(--blue-dark))' : 'rgba(86,168,242,.28)' ?>"></div>
           <span class="muted" style="font-size:.78rem"><?= $names[(int)substr($ym, 5)] ?></span>
         </div>

@@ -85,7 +85,7 @@ page_start('Site', 'admin');
       </section>
     <?php endforeach; ?>
   </div>
-  <div class="form-actions" style="position:sticky;bottom:0;padding:16px 0;background:linear-gradient(180deg,transparent,#0b0d11 35%);z-index:5">
+  <div class="form-actions" style="position:sticky;bottom:0;padding:16px 0;background:linear-gradient(180deg,transparent,var(--bg) 35%);z-index:5">
     <button class="btn btn-lg" type="submit"><?= icon('check') ?> Salvar alterações</button>
   </div>
 </form>

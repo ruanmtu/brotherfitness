@@ -1,5 +1,18 @@
 // Brother Fitness: comportamentos do sistema.
 (function () {
+  // Tema claro/escuro: troca na hora e guarda a escolha (cookie de 1 ano, lido pelo servidor ao montar a página)
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-theme-toggle]')) return;
+    var root = document.documentElement;
+    var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    root.classList.add('theme-anim');
+    root.setAttribute('data-theme', next);
+    document.cookie = 'bf_theme=' + next + '; path=/; max-age=31536000; SameSite=Lax';
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', next === 'light' ? '#f3f5f8' : '#0a0c0f');
+    setTimeout(function () { root.classList.remove('theme-anim'); }, 400);
+  });
+
   // Confirmação antes de ações sensíveis: <form data-confirm="...">
   document.addEventListener('submit', function (e) {
     var msg = e.target.getAttribute && e.target.getAttribute('data-confirm');

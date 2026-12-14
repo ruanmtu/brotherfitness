@@ -89,7 +89,7 @@ page_start('Meu plano', 'aluno');
       <h2><?= $m ? 'Renovar ou trocar de plano' : 'Escolher um plano' ?></h2>
       <?php if ($pending): $r = reset($pending); ?>
         <div class="status-hero" style="margin-bottom:0">
-          <span class="s-ico" style="background:rgba(224,162,50,.15);color:#f2c46d"><?= icon('clock') ?></span>
+          <span class="s-ico" style="background:var(--warn-tint);color:var(--warn-tx)"><?= icon('clock') ?></span>
           <div class="grow"><strong>Pedido em análise</strong><span><?= $r['kind'] === 'troca' ? 'Troca para' : 'Renovação do' ?> <?= h($r['plan_name']) ?>, enviado em <?= h(date('d/m H:i', strtotime($r['created_at']))) ?>.</span></div>
           <form method="post" data-confirm="Cancelar este pedido?"><?= csrf_field() ?><input type="hidden" name="action" value="cancel_request"><input type="hidden" name="request_id" value="<?= h($r['id']) ?>"><button class="btn btn-sm btn-ghost" type="submit">Cancelar</button></form>
         </div>

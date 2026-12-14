@@ -148,7 +148,7 @@ page_start('Financeiro', 'admin');
         <tbody><?php foreach ($rows as $p): ?>
           <tr>
             <td><a class="row-link" href="/admin/aluno.php?id=<?= h($p['sid']) ?>"><?= h($p['name']) ?></a><span class="sub"><?= h($p['plan_name']) ?></span></td>
-            <td><?= date_br($p['due_date']) ?><?php if (!$p['paid_at'] && $p['due_date'] < today()): ?><span class="sub" style="color:#ff8e8b"><?= (int)((strtotime(today()) - strtotime($p['due_date'])) / 86400) ?> dias de atraso</span><?php endif; ?></td>
+            <td><?= date_br($p['due_date']) ?><?php if (!$p['paid_at'] && $p['due_date'] < today()): ?><span class="sub txt-bad"><?= (int)((strtotime(today()) - strtotime($p['due_date'])) / 86400) ?> dias de atraso</span><?php endif; ?></td>
             <td><b><?= money((int)$p['amount_cents']) ?></b></td>
             <td class="actions">
               <?php if ($p['paid_at']): ?>
@@ -174,7 +174,7 @@ page_start('Financeiro', 'admin');
       <?php foreach ($byMethod as $b): $pct = $received ? round($b['t'] * 100 / $received) : 0; ?>
         <div style="margin-bottom:14px">
           <div style="display:flex;justify-content:space-between;font-size:.9rem"><span><?= h(method_label($b['method'])) ?></span><b><?= money((int)$b['t']) ?></b></div>
-          <div style="height:8px;border-radius:8px;background:#0c0f14;margin-top:6px;overflow:hidden"><div style="height:100%;width:<?= $pct ?>%;background:linear-gradient(90deg,var(--blue-hi),var(--blue-dark))"></div></div>
+          <div class="bar-track"><div style="height:100%;width:<?= $pct ?>%;background:linear-gradient(90deg,var(--blue-hi),var(--blue-dark))"></div></div>
         </div>
       <?php endforeach; ?>
     <?php endif; ?>

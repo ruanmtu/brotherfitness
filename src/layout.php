@@ -22,6 +22,20 @@ function asset(string $path): string
     return $path . (is_file($file) ? '?v=' . filemtime($file) : '');
 }
 
+/** Tema do sistema escolhido pelo usuário (claro ou escuro), guardado num cookie do navegador. */
+function ui_theme(): string
+{
+    return ($_COOKIE['bf_theme'] ?? '') === 'light' ? 'light' : 'dark';
+}
+
+/** Botão que alterna entre tema claro e escuro. */
+function theme_toggle(string $class = 'side-link'): string
+{
+    return '<button type="button" class="' . h($class) . ' theme-toggle" data-theme-toggle aria-label="Alternar tema claro ou escuro">'
+        . '<span class="t-dark">' . icon('sun') . '<span>Tema claro</span></span>'
+        . '<span class="t-light">' . icon('moon') . '<span>Tema escuro</span></span></button>';
+}
+
 /** Ícones de traço (SVG inline, herdam a cor do texto). */
 function icon(string $name): string
 {
@@ -64,6 +78,8 @@ function icon(string $name): string
         'external' => '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
         'money'    => '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
         'check'    => '<path d="m5 12 5 5L20 7"/>',
+        'sun'      => '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+        'moon'     => '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
         'camera'   => '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
         'trend'    => '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
         'settings' => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -84,10 +100,11 @@ function flash_html(): string
 function page_start(string $title, string $area = 'site'): void
 {
     $GLOBALS['bf_area'] = $area;
-    echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
+    $theme = $area === 'site' ? 'dark' : ui_theme();
+    echo '<!doctype html><html lang="pt-BR" data-theme="' . $theme . '"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width,initial-scale=1">'
         . '<title>' . h($title) . ' · Brother Fitness</title>'
-        . '<meta name="theme-color" content="#0a0c0f">'
+        . '<meta name="theme-color" content="' . ($theme === 'light' ? '#f3f5f8' : '#0a0c0f') . '">'
         . '<meta name="description" content="Brother Fitness: musculação, treino funcional e acesso 24h por reconhecimento facial.">'
         . '<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/app-32.png">'
         . '<link rel="icon" type="image/png" sizes="48x48" href="/assets/img/app-48.png">'
@@ -226,6 +243,7 @@ function app_shell_start(string $title, string $area): void
         echo '<a href="' . h($href) . '"' . ($active === $href ? ' class="on" aria-current="page"' : '') . '>' . icon($ico) . '<span>' . h($label) . '</span></a>';
     }
     echo '</nav><div class="side-foot">'
+        . theme_toggle()
         . '<a href="/" target="_blank" rel="noopener" class="side-link">' . icon('external') . '<span>Ver site</span></a>'
         . '<a href="/conta.php" class="side-link' . ($active === '/conta.php' ? ' on' : '') . '">' . icon('settings') . '<span>Minha conta</span></a>'
         . '<div class="side-user"><a href="/conta.php" class="side-me" title="Minha conta">' . avatar_html($u ?? []) 
@@ -234,7 +252,7 @@ function app_shell_start(string $title, string $area): void
         . '</div></aside>'
         . '<label for="side-toggle" class="side-backdrop" aria-hidden="true"></label>'
         . '<div class="app-main"><header class="app-top"><label for="side-toggle" class="side-btn" aria-label="Abrir menu"><span></span><span></span><span></span></label>'
-        . '<span class="app-title">' . h($title) . '</span></header>'
+        . '<span class="app-title">' . h($title) . '</span>' . theme_toggle('top-theme') . '</header>'
         . '<main class="app-content">' . local_banner() . flash_html();
 }
 
