@@ -579,10 +579,12 @@ h3.section-gap { margin-top: 30px; }
 .field-box > .ico { width: 19px; height: 19px; color: var(--gray); transition: color .2s; }
 .field-box:focus-within { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(47,127,209,.18); background: #0e1219; }
 .field-box:focus-within > .ico { color: var(--blue-hi); }
-.field-box input { border: 0; background: transparent; padding: 15px 10px; box-shadow: none !important; font-size: 1rem; }
+.field-box input { border: 0; border-radius: 0; background: transparent; padding: 15px 10px; box-shadow: none !important; font-size: 1rem; }
 .field-box input:focus { outline: none; }
 .field-box input::placeholder { color: #5d6672; }
-.field-box input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #0c0f14 inset !important; -webkit-text-fill-color: var(--text); }
+.field-box input:-webkit-autofill, .field-box input:-webkit-autofill:hover, .field-box input:-webkit-autofill:focus {
+  -webkit-box-shadow: none !important; box-shadow: none !important; border: 0;
+}
 .pw-toggle {
   flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px;
   background: transparent; border: 0; color: var(--gray); cursor: pointer; transition: color .2s, background .2s;
@@ -1015,3 +1017,9 @@ a.status-hero { color: inherit; }
 
 /* PC da recepção: login da gestão ocupa a tela toda, sem cabeçalho do site */
 .site-local { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* Preenchimento automático do navegador (e-mail/senha salvos): sem o fundo claro e as bordas que o Chrome/Edge pintam */
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--text); caret-color: var(--text);
+  transition: background-color 600000s 0s, color 600000s 0s;
+}

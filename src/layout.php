@@ -217,8 +217,8 @@ function app_shell_start(string $title, string $area): void
         . '<aside class="sidebar"><div class="side-brand"><a href="' . ($area === 'aluno' ? '/aluno/' : '/admin/') . '">' . logo_html('side-logo') . '</a>'
         . '<span class="side-tag">' . ($area === 'aluno' ? 'Área do aluno' : 'Gestão') . (is_local_node() ? '<small class="local-pill">Recepção · local</small>' : '') . '</span></div>'
         . '<div class="side-search" data-find="' . h($find) . '"><label class="ss-box">' . icon('search')
-        . '<input type="search" id="side-q" placeholder="Buscar função…" autocomplete="off" spellcheck="false" aria-label="Buscar função no sistema" aria-controls="side-results">'
-        . '<kbd>Ctrl K</kbd></label></div>'
+        . '<input type="search" id="side-q" placeholder="Buscar função…" autocomplete="off" spellcheck="false" aria-label="Buscar função no sistema (Ctrl+K)" aria-controls="side-results">'
+        . '</label></div>'
         . '<script type="application/json" id="side-cmds">' . json_encode($cmds, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) . '</script>'
         . '<div class="side-results" id="side-results" role="listbox" hidden></div>'
         . '<nav class="side-nav">';
