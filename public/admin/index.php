@@ -40,7 +40,7 @@ $expiring = $s->fetchAll();
 
 $pending = (int)$pdo->query("SELECT COUNT(*) FROM plan_requests WHERE status = 'pendente'")->fetchColumn();
 
-$hour = (int)date('H');
+$hello = ($hour >= 5 && $hour < 12) ? 'Bom dia' : (($hour >= 12 && $hour < 18) ? 'Boa tarde' : 'Boa noite');   // madrugada (0h–4h) também é "boa noite"
 $hello = $hour < 12 ? 'Bom dia' : ($hour < 18 ? 'Boa tarde' : 'Boa noite');
 $first = explode(' ', (string)$me['display_name'])[0];
 
