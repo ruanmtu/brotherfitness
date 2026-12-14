@@ -68,7 +68,7 @@ switch (post_action()) {
         $opens = ['door' => 'door=1', 'sec_box' => 'id=65793, reason=3', 'catra' => 'allow=both'];
         $new = ['ip' => $ip, 'port' => max(1, (int)post('port', '80')), 'login' => post('login') ?: 'admin',
                 'password' => post('password') !== '' ? post('password') : $c['password'],
-                'open_action' => isset($opens[$open]) ? $open : 'door', 'open_param' => $opens[$open] ?? 'door=1',
+                'open_action' => isset($opens[$open]) ? $open : 'sec_box', 'open_param' => $opens[$open] ?? 'id=65793, reason=3',
                 'enabled' => post('enabled') === '1'];
         setting_set('idface_config', json_encode($new, JSON_UNESCAPED_UNICODE));
         back_with('ok', 'Configuração do leitor salva. O PC da recepção aplica em alguns segundos.');
@@ -193,8 +193,8 @@ page_start('Catraca', 'admin');
         <label>Senha do leitor <input name="password" type="password" placeholder="<?= $cfg['password'] !== '' ? '•••••• (mantida)' : 'admin' ?>" autocomplete="new-password"></label>
         <label class="full">Como liberar a catraca pelo sistema
           <select name="open">
-            <option value="door"<?= $cfg['open_action'] === 'door' ? ' selected' : '' ?>>Relé do leitor (porta 1) — padrão</option>
-            <option value="sec_box"<?= $cfg['open_action'] === 'sec_box' ? ' selected' : '' ?>>Módulo de acionamento externo (SecBox)</option>
+            <option value="sec_box"<?= $cfg['open_action'] === 'sec_box' ? ' selected' : '' ?>>iDFace com módulo de acionamento (SecBox) — padrão</option>
+            <option value="door"<?= $cfg['open_action'] === 'door' ? ' selected' : '' ?>>Relé interno (porta 1) — outros leitores</option>
             <option value="catra"<?= $cfg['open_action'] === 'catra' ? ' selected' : '' ?>>Catraca Control iD (os dois sentidos)</option>
           </select></label>
         <label class="check full"><input type="checkbox" name="enabled" value="1"<?= $cfg['enabled'] ? ' checked' : '' ?>> Integração com o leitor ligada</label>

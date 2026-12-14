@@ -30,7 +30,7 @@ const IDFACE_GRANTED = [7, 10, 11, 12, 15];
 function idface_cfg(): array
 {
     $c = json_decode((string)setting_get('idface_config', '{}'), true) ?: [];
-    return $c + ['ip' => '', 'port' => 80, 'login' => 'admin', 'password' => 'admin', 'open_action' => 'door', 'open_param' => 'door=1', 'enabled' => false];
+    return $c + ['ip' => '', 'port' => 80, 'login' => 'admin', 'password' => 'admin', 'open_action' => 'sec_box', 'open_param' => 'id=65793, reason=3', 'enabled' => false];
 }
 
 final class IdFaceError extends RuntimeException {}
